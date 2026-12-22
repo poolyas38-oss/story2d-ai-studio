@@ -2,7 +2,7 @@
 
 Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi 2D lokal.
 
-## Status versi 0.8.5
+## Status versi 0.8.6
 
 ### Fitur
 - Editor naskah dan pemecahan otomatis menjadi adegan.
@@ -63,4 +63,9 @@ Jangan menyimpan API key di frontend atau repository publik.
 - Postur tubuh memberi aksen ringan sesuai ekspresi senang, sedih, atau marah.
 - Catatan: animasi ini berlaku pada karakter vektor; gambar referensi tetap berupa sprite tanpa rig sendi.
 
-Versi rilis saat ini: **0.8.5**.
+
+### Interaksi karakter 0.8.6
+- Karakter yang sedang berbicara kini menggunakan gestur berbicara secara otomatis.
+- Karakter lain mengarahkan pandangan ke pembicara dan memberi reaksi mendengarkan yang halus.
+- Gerak kepala dan respons pendengar dibuat berbeda per karakter agar percakapan terasa kurang kaku.
+- Reaksi ini diterapkan pada karakter vektor; gambar referensi masih berupa sprite dan belum memiliki rig wajah/tubuh.
