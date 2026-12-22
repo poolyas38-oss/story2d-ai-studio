@@ -55,3 +55,6 @@ footer{border-color:#273149;color:#8996ad}
 button:focus-visible,label:focus-within{outline:2px solid #a79aff;outline-offset:3px}
 @media(max-width:900px){.content{padding:30px 22px}.page-heading{align-items:flex-start}}
 @media(max-width:650px){.content{padding:24px 14px 34px}.topbar{padding:0 13px}.top-actions{gap:5px}.heading-actions{width:100%}.heading-actions button{flex:1}.page-heading.compact{gap:14px;flex-direction:column}.panel{padding:17px}.script-input{min-height:210px}.feature-strip>div{min-height:0}}
+
+/* Multilingual voice profiles */
+.voice-settings{display:grid;gap:7px;padding:13px;margin:3px 0 8px;border:1px solid #39445d;border-radius:11px;background:linear-gradient(145deg,#151d2d,#1b2033)}.voice-settings-title{display:flex;align-items:center;gap:8px;color:#c8bcff;font-size:12px;font-weight:700}.voice-settings label{display:block;margin:5px 0 0!important;color:#aeb9ce;font-size:10px}.voice-settings select{width:100%;min-width:0;padding:9px 10px;border:1px solid #39445d;border-radius:8px;background:#101827;color:#e8eaf6;font-size:11px}.voice-settings small{color:#929db4;font-size:10px;line-height:1.5}.voice-test{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px;font-size:11px}
