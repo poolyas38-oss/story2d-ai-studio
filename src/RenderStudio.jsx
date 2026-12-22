@@ -151,6 +151,8 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
  const [progress, setProgress] = useState(0)
  const [message, setMessage] = useState('')
  const [format, setFormat] = useState('')
+ const [resolution, setResolution] = useState('720p')
+ const [frameRate, setFrameRate] = useState(30)
  const [referenceRevision, setReferenceRevision] = useState(0)
  const [previewPlaying, setPreviewPlaying] = useState(false)
  const [previewTime, setPreviewTime] = useState(0)
@@ -160,7 +162,8 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
  const total = scenes.reduce((sum, s) => sum + Math.max(1, Number(s.duration) || 5), 0)
  const dialogueLineCount = scenes.reduce((count, scene) => count + dialogueSchedule(scene).length, 0)
  const dialogueAudioCount = scenes.reduce((count, scene) => count + dialogueSchedule(scene).filter(line => line.audioData).length, 0)
- const dimensions = ratio === '9:16' ? [720, 1280] : ratio === '1:1' ? [900, 900] : [1280, 720]
+ const baseSize = resolution === '1080p' ? 1080 : 720
+ const dimensions = ratio === '9:16' ? [baseSize, Math.round(baseSize * 16 / 9)] : ratio === '1:1' ? [baseSize, baseSize] : [Math.round(baseSize * 16 / 9), baseSize]
  const sceneAtTime = (time) => { let cursor = 0; for (let i = 0; i < scenes.length; i++) { const duration = Math.max(1, Number(scenes[i].duration) || 5); if (time < cursor + duration || i === scenes.length - 1) return { scene: scenes[i], index: i, progress: Math.max(0, Math.min(1, (time - cursor) / duration)) }; cursor += duration } return { scene: scenes[0], index: 0, progress: 0 } }
  useEffect(() => { setPreviewPlaying(false); setPreviewTime(0); setPreviewReviewed(false) }, [scenes, characters, ratio, title, style])
  useEffect(() => {
@@ -271,7 +274,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   let destination = null
   const audioElements = []
   const audioTimers = []
-  const canvasStream = canvas.captureStream(30)
+  const canvasStream = canvas.captureStream(frameRate)
   let stream = canvasStream
   try {
    if (audioItems.length) {
@@ -287,7 +290,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   }
   const chunks = []
   let recorder
-  try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 }) }
+  try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: resolution === '1080p' ? 9000000 : 5000000 }) }
   catch { stream.getTracks().forEach(track => track.stop()); await audioContext?.close?.(); setStatus('idle'); setMessage('Gagal memulai perekam video pada browser ini.'); return }
   const finished = new Promise(resolve => {
    recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data) }
@@ -339,7 +342,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
  return <div className="render-page">
   <div className="render-intro"><div><div className="eyebrow">ANIMATION RENDERER</div><h2>Produksi video animasi</h2><p>Render adegan storyboard menjadi video animasi 2D sederhana langsung di browser.</p></div><div className="render-mark"><Film size={30}/></div></div>
   <div className="render-grid"><section className="panel render-preview"><div className="panel-head"><h2>Pratinjau kanvas</h2><span className="muted">{dimensions[0]} × {dimensions[1]} · {ratio}</span></div><canvas ref={canvasRef} className="render-canvas"/><div className="render-meta"><span>{scenes.length} adegan</span><span>{total} detik</span><span>{characters.length} karakter</span></div><div className="preview-player-controls"><div className="preview-player-actions"><button className="primary-button" onClick={startPreview} disabled={!scenes.length || previewPlaying}><Play size={16}/> {previewTime > 0 && previewTime < total ? 'Lanjutkan Preview' : 'Putar Preview'}</button><button className="secondary-button" onClick={()=>{setPreviewPlaying(false);setPreviewTime(0);setPreviewReviewed(false)}} disabled={!scenes.length}>Ulangi</button><button className="secondary-button" onClick={()=>setPreviewPlaying(false)} disabled={!previewPlaying}>Jeda</button><span className="muted">Adegan {scenes.length ? currentPreview.index + 1 : 0}/{scenes.length}</span></div><input className="preview-timeline" aria-label="Posisi pratinjau video" type="range" min="0" max={Math.max(1,total)} step="0.1" value={Math.min(previewTime,total)} onChange={e=>{setPreviewPlaying(false);setPreviewTime(Number(e.target.value));setPreviewReviewed(false)}} disabled={!scenes.length}/><div className="preview-time-labels"><span>{timeLabel(previewTime)}</span><span>{timeLabel(total)}</span></div><small className="muted">{previewReviewed ? 'Preview selesai. Proyek siap dirender.' : 'Tinjau seluruh adegan sebelum mengekspor video.'}</small></div></section>
-   <section className="panel render-controls"><div className="render-icon"><Film size={24}/></div><h3>Ekspor animasi</h3><p>Setelah seluruh adegan selesai ditinjau melalui Preview, Anda dapat merender video final.</p><div className="render-spec"><div><span>Format</span><b>MP4 jika didukung, selain itu WebM</b></div><div><span>Frame rate</span><b>30 FPS</b></div><div><span>Rasio</span><b>{ratio}</b></div><div><span>Durasi</span><b>{total} detik</b></div><div><span>Audio dialog</span><b>{dialogueAudioCount}/{dialogueLineCount} baris</b></div><div><span>Musik latar</span><b>{musicTrack?.audioName || "Belum dipilih"}</b></div></div>
+   <section className="panel render-controls"><div className="render-icon"><Film size={24}/></div><h3>Ekspor animasi</h3><p>Setelah seluruh adegan selesai ditinjau melalui Preview, Anda dapat merender video final.</p><div className="render-quality-controls"><label>Resolusi render<select value={resolution} onChange={e=>setResolution(e.target.value)}><option value="720p">HD 720p</option><option value="1080p">Full HD 1080p</option></select></label><label>Frame rate<select value={frameRate} onChange={e=>setFrameRate(Number(e.target.value))}><option value="24">24 FPS</option><option value="30">30 FPS</option><option value="60">60 FPS</option></select></label></div><div className="render-spec"><div><span>Format</span><b>MP4 jika didukung, selain itu WebM</b></div><div><span>Frame rate</span><b>{frameRate} FPS</b></div><div><span>Resolusi</span><b>{resolution}</b></div><div><span>Rasio</span><b>{ratio}</b></div><div><span>Durasi</span><b>{total} detik</b></div><div><span>Audio dialog</span><b>{dialogueAudioCount}/{dialogueLineCount} baris</b></div><div><span>Musik latar</span><b>{musicTrack?.audioName || "Belum dipilih"}</b></div></div>
     <div className="music-track-tools"><label className="reference-upload"><Film size={14}/>{musicTrack?.audioName ? "Ganti musik latar" : "Tambah musik latar"}<input type="file" accept="audio/*" onChange={e=>{onMusicUpload?.(e.target.files?.[0]);e.target.value=""}}/></label>{musicTrack?.audioName && <button className="remove-reference" onClick={()=>onMusicTrackChange?.(null)}>Hapus musik</button>}{musicTrack?.audioData && <label className="music-volume">Volume musik <input type="range" min="0" max="1" step="0.05" value={musicTrack.volume ?? 0.28} onChange={e=>onMusicTrackChange?.({...musicTrack,volume:Number(e.target.value)})}/><b>{Math.round((musicTrack.volume ?? 0.28)*100)}%</b></label>}<small className="render-note">Audio dialog yang diunggah dan musik latar akan dicampur ke video. Dialog tanpa berkas audio hanya terdengar sebagai TTS di preview.</small></div><button className="primary-button render-button" disabled={status==='recording'||!scenes.length||!previewReviewed} onClick={start}>{status==='recording'?<><LoaderCircle className="spin" size={17}/> Merender {progress}%</>:<><Play size={17}/> Render & Unduh Video</>}</button>
     {!previewReviewed && <small className="render-note">Tombol render akan aktif setelah Anda memutar preview sampai selesai. Jika mengubah adegan, preview perlu ditinjau ulang.</small>}{status==='recording'&&<div className="progress-track"><i style={{width:progress+'%'}}/></div>}
     {message&&<div className={status==='error'?'render-message error':'render-message'}>{status==='done'?<CheckCircle2 size={17}/>:status==='error'?<AlertCircle size={17}/>:<Film size={17}/>}<span>{message}</span></div>}
