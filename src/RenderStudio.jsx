@@ -212,12 +212,15 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
    const skipped = Math.max(0, sceneElapsed - line.start)
    const timer = window.setTimeout(() => {
     if (cancelled) return
+    synth?.cancel()
     if (line.audioData) {
      const audio = new Audio(line.audioData)
      audioElements.push(audio)
      audio.preload = 'auto'
      audio.onloadedmetadata = () => { if (skipped > 0 && Number.isFinite(audio.duration)) audio.currentTime = Math.min(skipped, Math.max(0, audio.duration - 0.05)) }
      audio.play().catch(() => { if (!cancelled) setMessage('Audio dialog tidak dapat diputar. Periksa format file.') })
+     const stopTimer = window.setTimeout(() => audio.pause(), Math.max(0, (line.duration - skipped) * 1000))
+     timers.push(stopTimer)
      return
     }
     const speaker = characters.find(c => c.id === line.speakerCharacterId) || characters[0]
