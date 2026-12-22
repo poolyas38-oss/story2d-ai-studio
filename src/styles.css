@@ -88,3 +88,15 @@ button:focus-visible,label:focus-within{outline:2px solid #a79aff;outline-offset
 .render-check-copy small{color:#a7b1c5;font-size:10px;line-height:1.5}
 .render-check.ok{background:#1d302f}
 @media(max-width:650px){.render-checklist{padding:11px}.render-check-copy small{font-size:9px}}
+
+
+/* Per-scene character layout controls — 0.8.7 */
+.character-layout-editor{display:grid;gap:11px;padding:13px;border:1px solid #39445d;border-radius:11px;background:linear-gradient(145deg,#151d2d,#1b2033)}
+.character-layout-row{display:grid;gap:8px;padding:10px;border:1px solid #303b52;border-radius:9px;background:#20283a}
+.character-layout-title{display:flex;align-items:center;gap:8px;font-size:11px}
+.character-layout-title>span{width:10px;height:10px;flex:0 0 auto;border-radius:50%}
+.character-layout-title b{flex:1;color:#edf0fa}
+.character-layout-row>label{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:7px;margin:4px 0!important;color:#aeb9ce;font-size:10px!important}
+.character-layout-row>label b{color:#d8d2ff;font-variant-numeric:tabular-nums}
+.character-layout-row>label input{grid-column:1/-1;width:100%;margin:0;accent-color:#a78bfa;cursor:pointer}
+@media(max-width:650px){.character-layout-editor{padding:9px}.character-layout-row{padding:9px}}
