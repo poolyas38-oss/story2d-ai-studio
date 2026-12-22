@@ -17,7 +17,8 @@ export default function App() {
  const [style, setStyle] = useState(() => read('s2d_style', 'Kartun 2D'))
  const [ratio, setRatio] = useState(() => read('s2d_ratio', '16:9'))
  const [notice, setNotice] = useState('')
- const [mobileMenu, setMobileMenu] = useState(false)\n const [availableVoices, setAvailableVoices] = useState(() => 'speechSynthesis' in window ? speechSynthesis.getVoices() : [])\n useEffect(() => { if (!('speechSynthesis' in window)) return; const refresh = () => setAvailableVoices(speechSynthesis.getVoices()); refresh(); speechSynthesis.addEventListener?.('voiceschanged', refresh); return () => speechSynthesis.removeEventListener?.('voiceschanged', refresh) }, [])
+ const [mobileMenu, setMobileMenu] = useState(false)
+ const [availableVoices, setAvailableVoices] = useState(() => 'speechSynthesis' in window ? speechSynthesis.getVoices() : [])\n useEffect(() => { if (!('speechSynthesis' in window)) return; const refresh = () => setAvailableVoices(speechSynthesis.getVoices()); refresh(); speechSynthesis.addEventListener?.('voiceschanged', refresh); return () => speechSynthesis.removeEventListener?.('voiceschanged', refresh) }, [])
  useEffect(() => { try { localStorage.setItem('s2d_script', JSON.stringify(script)); localStorage.setItem('s2d_chars', JSON.stringify(characters)); localStorage.setItem('s2d_scenes', JSON.stringify(scenes)); localStorage.setItem('s2d_title', JSON.stringify(title)); localStorage.setItem('s2d_style', JSON.stringify(style)); localStorage.setItem('s2d_ratio', JSON.stringify(ratio)) } catch { setNotice('Penyimpanan browser penuh. Hapus beberapa gambar karakter atau unduh cadangan proyek.') } }, [script, characters, scenes, title, style, ratio])
  const current = scenes[active]
  const total = scenes.reduce((n, s) => n + Number(s.duration || 0), 0)
