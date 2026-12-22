@@ -33,3 +33,10 @@ npm run build
 ```
 
 Jangan pernah menyimpan API key di frontend atau repository publik.
+
+
+## Versi 0.4.0
+- Pilih karakter yang tampil pada setiap adegan.
+- Unggah gambar latar khusus untuk setiap adegan (JPG, PNG, WebP; maksimal 8 MB sebelum kompresi).
+- Gambar latar dan karakter digunakan oleh pratinjau serta renderer video lokal.
+- Gambar disimpan di penyimpanan browser perangkat ini; ekspor proyek JSON untuk cadangan. Renderer tetap berupa animasi 2D sederhana, bukan generator video AI.
