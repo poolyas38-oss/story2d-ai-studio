@@ -85,10 +85,19 @@ function dialogueViseme(dialogue, progress, duration) {
   const vowels = (dialogue || '').toLocaleUpperCase().match(/[AIUEO]/g) || []
   if (!vowels.length) return 'closed'
   const elapsed = Math.max(0, progress) * Math.max(1, duration || 5)
-  const beat = 0.19
-  const phase = elapsed % (vowels.length * beat + 0.16)
+  const beat = 0.16
+  const phase = elapsed % (vowels.length * beat + 0.12)
   if (phase >= vowels.length * beat) return 'closed'
   return vowels[Math.min(vowels.length - 1, Math.floor(phase / beat))]
+}
+function activeDialogue(scene, sceneProgress) {
+  const lines = (scene?.dialogueLines?.length ? scene.dialogueLines : [{ speakerCharacterId: scene?.speakerCharacterId, text: scene?.dialogue || '' }]).filter(line => line.text?.trim())
+  if (!lines.length) return null
+  const weights = lines.map(line => Math.max(1.2, line.text.trim().split(/\\s+/).length * 0.42))
+  const total = weights.reduce((sum, value) => sum + value, 0)
+  let cursor = Math.min(0.999999, Math.max(0, sceneProgress)) * total
+  for (let i = 0; i < lines.length; i++) { if (cursor < weights[i]) return lines[i]; cursor -= weights[i] }
+  return lines[lines.length - 1]
 }
 function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, sceneProgress, title, style) {
   const g = ctx.createLinearGradient(0, 0, 0, height); g.addColorStop(0, '#77a9d5'); g.addColorStop(.66, '#d2e1d8'); g.addColorStop(1, '#f7d6a7')
@@ -100,21 +109,23 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
   ctx.fillStyle = '#5f9877'; ctx.beginPath(); ctx.ellipse(width * .88, height * .97, width * .6, height * .32, 0, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = '#f3c98f'; ctx.fillRect(0, height * .82, width, height * .18)
   const sceneCharacters = scene?.selectedCharacterIds ? characters.filter(c => scene.selectedCharacterIds.includes(c.id)) : characters
-  const orderedCharacters = scene?.speakerCharacterId ? [...sceneCharacters].sort((a, b) => Number(b.id === scene.speakerCharacterId) - Number(a.id === scene.speakerCharacterId)) : sceneCharacters
+  const activeLine = activeDialogue(scene, sceneProgress)
+  const activeSpeakerId = activeLine?.speakerCharacterId || scene?.speakerCharacterId || ''
+  const orderedCharacters = activeSpeakerId ? [...sceneCharacters].sort((a, b) => Number(b.id === activeSpeakerId) - Number(a.id === activeSpeakerId)) : sceneCharacters
   const visibleCharacters = orderedCharacters.slice(0, 3)
   const count = visibleCharacters.length
   for (let i = 0; i < count; i++) {
     const spread = width * (count === 1 ? .5 : .28 + i * .22)
     const travel = Math.sin(sceneProgress * Math.PI) * width * .055
-    const speaking = i === 0 && Boolean(scene?.dialogue?.trim())
-    const viseme = speaking ? dialogueViseme(scene.dialogue, sceneProgress, scene.duration) : 'closed'
+    const speaking = Boolean(activeLine?.text?.trim()) && visibleCharacters[i].id === activeSpeakerId
+    const viseme = speaking ? dialogueViseme(activeLine.text, Math.min(1, (sceneProgress * Math.max(1, Number(scene?.duration) || 5)) % Math.max(1, activeLine.text.length * .055) / Math.max(1, activeLine.text.length * .055)), scene.duration) : 'closed'
     drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i, style, viseme)
   }
   ctx.fillStyle = 'rgba(15,17,30,.76)'; rounded(ctx, width * .055, height * .055, width * .89, height * .105, 18)
   ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(17, height * .034)}px Arial`; ctx.fillText(title || 'Cerita Animasi', width * .08, height * .123)
   ctx.fillStyle = 'rgba(13,15,26,.82)'; rounded(ctx, width * .06, height * .78, width * .88, height * .15, 16)
   ctx.fillStyle = '#fff'; ctx.font = `500 ${Math.max(18, height * .031)}px Arial`
-  const caption = scene?.dialogue || scene?.description || ''
+  const caption = activeLine?.text || scene?.description || ''
   const words = caption.split(/\s+/); let line = ''; let lines = []
   for (const word of words) { const test = line ? line + ' ' + word : word; if (ctx.measureText(test).width > width * .81 && line) { lines.push(line); line = word } else line = test }
   if (line) lines.push(line)
