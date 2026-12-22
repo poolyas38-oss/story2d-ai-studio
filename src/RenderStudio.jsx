@@ -263,8 +263,8 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   if (!mime) { setMessage('Browser tidak menyediakan format video yang didukung.'); return }
   const audioItems = []
   let sceneOffset = 0
-  scenes.forEach(scene => { dialogueSchedule(scene).forEach(line => { if (line.audioData) audioItems.push({ ...line, at: sceneOffset + line.start, loop: false }) }); if (scene.soundEffect?.audioData) audioItems.push({ audioData: scene.soundEffect.audioData, at: sceneOffset, loop: false, isEffect: true }); sceneOffset += Math.max(1, Number(scene.duration) || 5) })
-  if (musicTrack?.audioData) audioItems.push({ audioData: musicTrack.audioData, at: 0, loop: true, isMusic: true })
+  scenes.forEach(scene => { dialogueSchedule(scene).forEach(line => { if (line.audioData) audioItems.push({ ...line, at: sceneOffset + line.start, loop: false }) }); if (scene.soundEffect?.audioData) audioItems.push({ audioData: scene.soundEffect.audioData, at: sceneOffset, duration: Math.max(1, Number(scene.duration) || 5), loop: false, isEffect: true }); sceneOffset += Math.max(1, Number(scene.duration) || 5) })
+  if (musicTrack?.audioData) audioItems.push({ audioData: musicTrack.audioData, at: 0, duration: total, loop: true, isMusic: true })
   const missingAudio = scenes.reduce((count, scene) => count + dialogueSchedule(scene).filter(line => !line.audioData).length, 0)
   const AudioContextClass = window.AudioContext || window.webkitAudioContext
   if (audioItems.length && !AudioContextClass) { setMessage('Browser tidak mendukung pencampuran audio. Gunakan Chrome atau Edge versi terbaru.'); return }
@@ -310,6 +310,8 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
     audioElements.push(audio)
     const timer = window.setTimeout(() => { audio.currentTime = 0; audio.play().catch(() => setMessage('Salah satu berkas audio gagal diputar saat ekspor. Periksa format audio.')) }, Math.max(0, item.at * 1000))
     audioTimers.push(timer)
+    const stopTimer = window.setTimeout(() => { audio.pause(); audio.currentTime = 0 }, Math.max(0, (item.at + (Number(item.duration) || 0)) * 1000))
+    audioTimers.push(stopTimer)
    }
   }
   let raf = 0
