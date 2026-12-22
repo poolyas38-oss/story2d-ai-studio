@@ -316,7 +316,10 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
      const source = audioContext.createMediaElementSource(audio)
      source.connect(destination)
      audioElements.push(audio)
-     const timer = window.setTimeout(() => { audio.currentTime = 0; audio.play().catch(() => setMessage('Salah satu berkas audio gagal diputar saat ekspor. Periksa format audio.')) }, Math.max(0, item.at * 1000))
+     let playRequested = false
+     const playScheduled = () => { if (!playRequested || audio.readyState < 2) return; const elapsed = Math.max(0, (performance.now() - started) / 1000 - item.at); const slot = Number(item.duration) || 0; if (slot && elapsed >= slot) return; audio.currentTime = elapsed; audio.play().catch(() => setMessage('Salah satu berkas audio gagal diputar saat ekspor. Periksa format audio.')) }
+     audio.addEventListener('canplay', playScheduled)
+     const timer = window.setTimeout(() => { playRequested = true; playScheduled() }, Math.max(0, item.at * 1000))
      audioTimers.push(timer)
      const stopTimer = window.setTimeout(() => { audio.pause(); audio.currentTime = 0 }, Math.max(0, (item.at + (Number(item.duration) || 0)) * 1000))
      audioTimers.push(stopTimer)
