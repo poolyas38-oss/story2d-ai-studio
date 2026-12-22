@@ -2,7 +2,7 @@
 
 Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi 2D lokal.
 
-## Status versi 0.8.0
+## Status versi 0.8.1
 
 ### Fitur
 - Editor naskah dan pemecahan otomatis menjadi adegan.
@@ -22,11 +22,11 @@ Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi
 ### Batasan penting
 - Text-to-speech browser dapat dipakai untuk preview, tetapi suara TTS browser tidak otomatis masuk ke video ekspor. Agar dialog terdengar pada video final, unggah berkas audio pada setiap baris dialog.
 - Audio yang diunggah, musik, dan efek suara memerlukan dukungan Web Audio API dan MediaRecorder pada browser.
-- Sinkronisasi mulut A/I/U/E/O masih perkiraan berdasarkan teks dan jadwal dialog; belum berupa analisis fonem dari waveform.
+- Sinkronisasi mulut A/I/U/E/O menggunakan urutan huruf, bobot vokal, jeda spasi, dan tanda baca untuk timing yang lebih alami; tetap merupakan perkiraan berbasis teks, bukan analisis fonem atau waveform audio.
 - Gambar referensi karakter ditampilkan sebagai gambar, bukan rig karakter yang dapat dianimasikan per sendi.
 - Gerakan karakter vektor merupakan animasi prosedural sederhana, bukan animasi AI generatif.
 - Generator gambar AI, generator video AI, sinkronisasi cloud, dan layanan TTS server belum diintegrasikan.
-- Hasil build Android perlu diuji pada perangkat Android nyata sebelum dianggap siap rilis.
+- Build Android memakai cache Gradle dan percobaan ulang untuk mengurangi kegagalan sementara akibat pembatasan unduhan dependensi. Hasil build tetap perlu diuji pada perangkat Android nyata sebelum dianggap siap rilis.
 
 ## Menjalankan secara lokal
 
