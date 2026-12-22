@@ -95,10 +95,12 @@ function dialogueViseme(dialogue, progress, duration) {
 }
 function dialogueSchedule(scene) {
  const lines = (scene?.dialogueLines?.length ? scene.dialogueLines : [{ speakerCharacterId: scene?.speakerCharacterId, text: scene?.dialogue || '' }]).filter(line => line.text?.trim())
- const weights = lines.map(line => Math.max(1.2, line.text.trim().split(/\s+/).length * 0.42))
+ const weights = lines.map(line => Number(line.duration) > 0 ? Math.min(60, Math.max(0.5, Number(line.duration))) : Math.max(1.2, line.text.trim().split(/\s+/).length * 0.42))
  const total = weights.reduce((sum, value) => sum + value, 0) || 1
+ const sceneDuration = Math.max(1, Number(scene?.duration) || 5)
+ const scale = Math.min(1, sceneDuration / total)
  let cursor = 0
- return lines.map((line, index) => { const start = cursor / total * Math.max(1, Number(scene?.duration) || 5); const duration = weights[index] / total * Math.max(1, Number(scene?.duration) || 5); cursor += weights[index]; return { ...line, start, duration } })
+ return lines.map((line, index) => { const duration = weights[index] * scale; const start = cursor; cursor += duration; return { ...line, start, duration } })
 }
 function activeDialogue(scene, sceneProgress) {
  const schedule = dialogueSchedule(scene)
