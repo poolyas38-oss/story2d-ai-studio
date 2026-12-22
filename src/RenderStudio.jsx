@@ -237,6 +237,13 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   music.play().catch(() => setMessage('Musik latar tidak dapat diputar di browser ini.'))
   return () => { music.pause(); music.src = '' }
  }, [previewPlaying, currentPreview.index, musicTrack])
+ useEffect(() => {
+  const effectData = currentPreview.scene?.soundEffect?.audioData
+  if (!previewPlaying || !effectData) return
+  const effectAudio = new Audio(effectData)
+  effectAudio.play().catch(() => setMessage('Efek suara adegan tidak dapat diputar.'))
+  return () => { effectAudio.pause(); effectAudio.src = '' }
+ }, [previewPlaying, currentPreview.index, scenes])
  const timeLabel = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
  const start = async () => {
   if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return }
@@ -246,7 +253,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   if (!mime) { setMessage('Browser tidak menyediakan format video yang didukung.'); return }
   const audioItems = []
   let sceneOffset = 0
-  scenes.forEach(scene => { dialogueSchedule(scene).forEach(line => { if (line.audioData) audioItems.push({ ...line, at: sceneOffset + line.start, loop: false }) }); sceneOffset += Math.max(1, Number(scene.duration) || 5) })
+  scenes.forEach(scene => { dialogueSchedule(scene).forEach(line => { if (line.audioData) audioItems.push({ ...line, at: sceneOffset + line.start, loop: false }) }); if (scene.soundEffect?.audioData) audioItems.push({ audioData: scene.soundEffect.audioData, at: sceneOffset, loop: false, isEffect: true }); sceneOffset += Math.max(1, Number(scene.duration) || 5) })
   if (musicTrack?.audioData) audioItems.push({ audioData: musicTrack.audioData, at: 0, loop: true, isMusic: true })
   const missingAudio = scenes.reduce((count, scene) => count + dialogueSchedule(scene).filter(line => !line.audioData).length, 0)
   const AudioContextClass = window.AudioContext || window.webkitAudioContext
