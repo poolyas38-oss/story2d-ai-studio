@@ -98,7 +98,7 @@ function dialogueSchedule(scene) {
  const weights = lines.map(line => Number(line.duration) > 0 ? Math.min(60, Math.max(0.5, Number(line.duration))) : Math.max(1.2, line.text.trim().split(/\s+/).length * 0.42))
  const total = weights.reduce((sum, value) => sum + value, 0) || 1
  const sceneDuration = Math.max(1, Number(scene?.duration) || 5)
- const scale = Math.min(1, sceneDuration / total)
+ const scale = lines.some(line => Number(line.duration) > 0) ? Math.min(1, sceneDuration / total) : sceneDuration / total
  let cursor = 0
  return lines.map((line, index) => { const duration = weights[index] * scale; const start = cursor; cursor += duration; return { ...line, start, duration } })
 }
