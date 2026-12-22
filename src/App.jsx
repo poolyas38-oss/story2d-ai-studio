@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react'\nimport RenderStudio from './RenderStudio.jsx'
+import React, { useEffect, useState } from 'react'
+import RenderStudio from './RenderStudio.jsx'
 import { Film, Clapperboard, Users, FolderOpen, Plus, WandSparkles, Play, Download, Trash2, Mic2, Image, Settings2, ChevronRight, Save, Sparkles, Menu, X } from 'lucide-react'
 
 const starter = [{ id: crypto.randomUUID(), name: 'Budi', description: 'Pemuda ceria, rambut hitam, kaus biru', color: '#55a6ff', voice: 'id-ID' }, { id: crypto.randomUUID(), name: 'Sari', description: 'Gadis pemberani, rambut panjang, baju merah', color: '#ff759e', voice: 'id-ID' }]
