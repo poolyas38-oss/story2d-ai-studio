@@ -96,7 +96,7 @@ function activeDialogue(scene, sceneProgress) {
   const weights = lines.map(line => Math.max(1.2, line.text.trim().split(/\\s+/).length * 0.42))
   const total = weights.reduce((sum, value) => sum + value, 0)
   let cursor = Math.min(0.999999, Math.max(0, sceneProgress)) * total
-  for (let i = 0; i < lines.length; i++) { if (cursor < weights[i]) return lines[i]; cursor -= weights[i] }
+  for (let i = 0; i < lines.length; i++) { if (cursor < weights[i]) return { ...lines[i], progress: cursor / weights[i], duration: weights[i] }; cursor -= weights[i] }
   return lines[lines.length - 1]
 }
 function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, sceneProgress, title, style) {
@@ -118,7 +118,7 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
     const spread = width * (count === 1 ? .5 : .28 + i * .22)
     const travel = Math.sin(sceneProgress * Math.PI) * width * .055
     const speaking = Boolean(activeLine?.text?.trim()) && visibleCharacters[i].id === activeSpeakerId
-    const viseme = speaking ? dialogueViseme(activeLine.text, Math.min(1, (sceneProgress * Math.max(1, Number(scene?.duration) || 5)) % Math.max(1, activeLine.text.length * .055) / Math.max(1, activeLine.text.length * .055)), scene.duration) : 'closed'
+    const viseme = speaking ? dialogueViseme(activeLine.text, activeLine.progress, activeLine.duration) : 'closed'
     drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i, style, viseme)
   }
   ctx.fillStyle = 'rgba(15,17,30,.76)'; rounded(ctx, width * .055, height * .055, width * .89, height * .105, 18)
