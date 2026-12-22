@@ -62,3 +62,5 @@ Jangan menyimpan API key di frontend atau repository publik.
 - Kedipan mata memiliki variasi kedipan ganda yang lebih natural.
 - Postur tubuh memberi aksen ringan sesuai ekspresi senang, sedih, atau marah.
 - Catatan: animasi ini berlaku pada karakter vektor; gambar referensi tetap berupa sprite tanpa rig sendi.
+
+Versi rilis saat ini: **0.8.5**.
