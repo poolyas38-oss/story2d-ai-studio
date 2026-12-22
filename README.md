@@ -3,7 +3,7 @@
 Aplikasi web untuk menyusun naskah menjadi storyboard animasi 2D.
 
 ## Status
-Versi awal (0.1.0): fondasi frontend dan alur storyboard lokal.
+Versi 0.2.0: studio cerita, storyboard, pustaka karakter, dan renderer animasi vektor di browser.
 
 ### Fitur yang tersedia
 - Editor judul dan naskah cerita.
@@ -12,10 +12,10 @@ Versi awal (0.1.0): fondasi frontend dan alur storyboard lokal.
 - Pengeditan deskripsi, dialog, dan durasi adegan.
 - Preview suara dialog menggunakan fitur text-to-speech browser (jika didukung).
 - Penyimpanan otomatis di browser dan ekspor cadangan proyek JSON.
-- Tampilan responsif untuk desktop dan ponsel.
+- Tampilan responsif untuk desktop dan ponsel.\n- Renderer animasi 2D vektor berbasis Canvas, dengan gerakan karakter sederhana, teks dialog, dan ekspor WebM atau MP4 jika didukung browser.
 
 ### Belum tersedia
-Pembuatan gambar AI, animasi AI sungguhan, sinkronisasi cloud, rendering MP4, dan integrasi penyedia AI masih memerlukan backend serta konfigurasi layanan/API. Preview storyboard saat ini adalah mockup visual, bukan hasil generasi video AI.
+Generator gambar AI, animasi generatif AI, sinkronisasi cloud, dan integrasi penyedia AI masih belum tersedia. Renderer lokal menghasilkan animasi vektor sederhana, bukan ilustrasi AI atau gerakan sinematik.
 
 ## Menjalankan secara lokal
 Memerlukan Node.js 20 atau lebih baru.
