@@ -40,3 +40,13 @@ Jangan pernah menyimpan API key di frontend atau repository publik.
 - Unggah gambar latar khusus untuk setiap adegan (JPG, PNG, WebP; maksimal 8 MB sebelum kompresi).
 - Gambar latar dan karakter digunakan oleh pratinjau serta renderer video lokal.
 - Gambar disimpan di penyimpanan browser perangkat ini; ekspor proyek JSON untuk cadangan. Renderer tetap berupa animasi 2D sederhana, bukan generator video AI.
+
+
+## Versi 0.5.0
+- Aplikasi mendukung instalasi sebagai Progressive Web App (PWA) pada browser yang kompatibel dan situs HTTPS.
+- Service worker menyediakan cache dasar agar kerangka aplikasi dapat dibuka kembali saat offline; fitur tertentu tetap memerlukan browser/API yang sesuai.
+- Impor/pemulihan cadangan proyek JSON (maksimal 25 MB).
+- Pengaturan gaya dan rasio video ikut tersimpan otomatis.
+
+## Memasang di Android
+Buka alamat aplikasi yang sudah di-host melalui Chrome Android, pilih menu browser, lalu pilih **Tambahkan ke layar utama** atau **Install app** jika tersedia. Build GitHub Actions menghasilkan berkas web; ini bukan APK Android native.
