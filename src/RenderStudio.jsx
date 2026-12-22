@@ -231,13 +231,36 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
   if (!canvas?.captureStream || !window.MediaRecorder) { setMessage('Browser ini belum mendukung perekaman video. Coba Chrome versi terbaru.'); return }
   const mime = ['video/mp4;codecs=h264','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(type => MediaRecorder.isTypeSupported(type))
   if (!mime) { setMessage('Browser tidak menyediakan format video yang didukung.'); return }
+  const audioItems = []
+  let sceneOffset = 0
+  scenes.forEach(scene => { dialogueSchedule(scene).forEach(line => { if (line.audioData) audioItems.push({ ...line, at: sceneOffset + line.start }) }); sceneOffset += Math.max(1, Number(scene.duration) || 5) })
+  const missingAudio = scenes.reduce((count, scene) => count + dialogueSchedule(scene).filter(line => !line.audioData).length, 0)
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext
+  if (audioItems.length && !AudioContextClass) { setMessage('Browser tidak mendukung pencampuran audio. Gunakan Chrome atau Edge versi terbaru.'); return }
   const ext = mime.includes('mp4') ? 'mp4' : 'webm'
-  setFormat(ext.toUpperCase()); setStatus('recording'); setProgress(0); setMessage('Sedang merender animasi di perangkat...')
-  const stream = canvas.captureStream(30)
+  setFormat(ext.toUpperCase()); setStatus('recording'); setProgress(0); setMessage(audioItems.length ? 'Merender video dan mencampur audio dialog...' : 'Merender video tanpa audio dialog...')
+  let audioContext = null
+  let destination = null
+  const audioElements = []
+  const audioTimers = []
+  const canvasStream = canvas.captureStream(30)
+  let stream = canvasStream
+  try {
+   if (audioItems.length) {
+    audioContext = new AudioContextClass()
+    await audioContext.resume()
+    destination = audioContext.createMediaStreamDestination()
+    stream = new MediaStream([...canvasStream.getVideoTracks(), ...destination.stream.getAudioTracks()])
+   }
+  } catch {
+   canvasStream.getTracks().forEach(track => track.stop())
+   await audioContext?.close?.()
+   setStatus('error'); setMessage('Audio tidak dapat disiapkan. Periksa dukungan audio browser dan coba lagi.'); return
+  }
   const chunks = []
   let recorder
   try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 }) }
-  catch { stream.getTracks().forEach(track => track.stop()); setStatus('idle'); setMessage('Gagal memulai perekam video pada browser ini.'); return }
+  catch { stream.getTracks().forEach(track => track.stop()); await audioContext?.close?.(); setStatus('idle'); setMessage('Gagal memulai perekam video pada browser ini.'); return }
   const finished = new Promise(resolve => {
    recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data) }
    recorder.onerror = () => resolve(false)
@@ -245,6 +268,17 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
   })
   recorder.start(500)
   const started = performance.now()
+  if (audioContext && destination) {
+   for (const item of audioItems) {
+    const audio = new Audio(item.audioData)
+    audio.preload = 'auto'
+    const source = audioContext.createMediaElementSource(audio)
+    source.connect(destination)
+    audioElements.push(audio)
+    const timer = window.setTimeout(() => { audio.currentTime = 0; audio.play().catch(() => setMessage('Salah satu berkas audio gagal diputar saat ekspor. Periksa format audio.')) }, Math.max(0, item.at * 1000))
+    audioTimers.push(timer)
+   }
+  }
   let raf = 0
   const draw = now => {
    const elapsed = (now - started) / 1000
@@ -259,13 +293,18 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
   }
   raf = requestAnimationFrame(draw)
   const ok = await finished
-  cancelAnimationFrame(raf); stream.getTracks().forEach(track => track.stop())
+  cancelAnimationFrame(raf)
+  audioTimers.forEach(timer => window.clearTimeout(timer))
+  audioElements.forEach(audio => { audio.pause(); audio.src = '' })
+  stream.getTracks().forEach(track => track.stop())
+  await audioContext?.close?.()
   if (!ok || !chunks.length) { setStatus('error'); setMessage('Proses render tidak berhasil. Coba browser lain atau kurangi durasi video.'); return }
   const blob = new Blob(chunks, { type: mime })
   const url = URL.createObjectURL(blob); const a = document.createElement('a')
   a.href = url; a.download = `${(title || 'story2d').replace(/[^a-z0-9_-]/gi, '-')}-animasi.${ext}`; a.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
-  setStatus('done'); setMessage(`Video ${ext.toUpperCase()} selesai dibuat dan unduhan dimulai. Format bergantung pada dukungan browser.`)
+  setStatus('done')
+  setMessage(`Video ${ext.toUpperCase()} selesai. ${audioItems.length} audio dialog disertakan; ${missingAudio} baris dialog belum memiliki berkas audio.`)
  }
  return <div className="render-page">
   <div className="render-intro"><div><div className="eyebrow">ANIMATION RENDERER</div><h2>Produksi video animasi</h2><p>Render adegan storyboard menjadi video animasi 2D sederhana langsung di browser.</p></div><div className="render-mark"><Film size={30}/></div></div>
