@@ -38,7 +38,7 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
   ctx.fillStyle = 'rgba(13,15,26,.82)'; rounded(ctx, width * .06, height * .78, width * .88, height * .15, 16)
   ctx.fillStyle = '#fff'; ctx.font = `500 ${Math.max(18, height * .031)}px Arial`
   const caption = scene?.dialogue || scene?.description || ''
-  const words = caption.split(/\\s+/); let line = ''; let lines = []
+  const words = caption.split(/\s+/); let line = ''; let lines = []
   for (const word of words) { const test = line ? line + ' ' + word : word; if (ctx.measureText(test).width > width * .81 && line) { lines.push(line); line = word } else line = test }
   if (line) lines.push(line)
   lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, width * .085, height * .835 + i * height * .043))
