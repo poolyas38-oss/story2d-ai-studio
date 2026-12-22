@@ -20,6 +20,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
       - name: Install web dependencies
         run: npm install
       - name: Build web application
@@ -34,7 +35,17 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt ${attempt}/4"
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            status=$?
+            if [ "$attempt" -eq 4 ]; then exit "$status"; fi
+            delay=$((attempt * 30))
+            echo "Build gagal. Menunggu ${delay} detik sebelum mencoba ulang (kemungkinan rate limit repositori)."
+            sleep "$delay"
+          done
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
