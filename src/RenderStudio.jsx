@@ -284,6 +284,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   setFormat(ext.toUpperCase()); setStatus('recording'); setProgress(0); setMessage(audioItems.length ? 'Merender video dan mencampur track audio...' : 'Merender video tanpa audio dialog...')
   let audioContext = null
   let destination = null
+  let compressor = null
   const audioElements = []
   const audioTimers = []
   const canvasStream = canvas.captureStream(frameRate)
@@ -293,6 +294,9 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
     audioContext = new AudioContextClass()
     await audioContext.resume()
     destination = audioContext.createMediaStreamDestination()
+    compressor = audioContext.createDynamicsCompressor()
+    compressor.threshold.value = -16; compressor.knee.value = 18; compressor.ratio.value = 4; compressor.attack.value = 0.003; compressor.release.value = 0.25
+    compressor.connect(destination)
     stream = new MediaStream([...canvasStream.getVideoTracks(), ...destination.stream.getAudioTracks()])
    }
   } catch {
@@ -319,7 +323,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
      audio.loop = Boolean(item.loop)
      audio.volume = item.isMusic ? Math.min(1, Math.max(0, Number(musicTrack?.volume ?? 0.28))) : item.isEffect ? 0.8 : 1
      const source = audioContext.createMediaElementSource(audio)
-     source.connect(destination)
+     source.connect(compressor || destination)
      audioElements.push(audio)
      let playRequested = false
      const playScheduled = () => { if (!playRequested || audio.readyState < 2) return; const elapsed = Math.max(0, (performance.now() - started) / 1000 - item.at); const slot = Number(item.duration) || 0; if (slot && elapsed >= slot) return; audio.currentTime = elapsed; audio.play().catch(() => setMessage('Salah satu berkas audio gagal diputar saat ekspor. Periksa format audio.')) }
