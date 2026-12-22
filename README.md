@@ -26,7 +26,7 @@ Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi
 - Gambar referensi karakter ditampilkan sebagai gambar, bukan rig karakter yang dapat dianimasikan per sendi.
 - Gerakan karakter vektor merupakan animasi prosedural sederhana, bukan animasi AI generatif.
 - Generator gambar AI, generator video AI, sinkronisasi cloud, dan layanan TTS server belum diintegrasikan.
-- Build Android memakai cache Gradle dan percobaan ulang untuk mengurangi kegagalan sementara akibat pembatasan unduhan dependensi. Hasil build tetap perlu diuji pada perangkat Android nyata sebelum dianggap siap rilis.
+- Build Android menjalankan Gradle dengan jumlah worker terbatas dan hingga empat percobaan ulang untuk mengurangi kegagalan sementara akibat pembatasan unduhan dependensi. Hasil build tetap perlu diuji pada perangkat Android nyata sebelum dianggap siap rilis.
 
 ## Menjalankan secara lokal
 
