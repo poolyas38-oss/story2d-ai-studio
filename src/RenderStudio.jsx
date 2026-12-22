@@ -100,7 +100,8 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
   ctx.fillStyle = '#5f9877'; ctx.beginPath(); ctx.ellipse(width * .88, height * .97, width * .6, height * .32, 0, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = '#f3c98f'; ctx.fillRect(0, height * .82, width, height * .18)
   const sceneCharacters = scene?.selectedCharacterIds ? characters.filter(c => scene.selectedCharacterIds.includes(c.id)) : characters
-  const visibleCharacters = sceneCharacters.slice(0, 3)
+  const orderedCharacters = scene?.speakerCharacterId ? [...sceneCharacters].sort((a, b) => Number(b.id === scene.speakerCharacterId) - Number(a.id === scene.speakerCharacterId)) : sceneCharacters
+  const visibleCharacters = orderedCharacters.slice(0, 3)
   const count = visibleCharacters.length
   for (let i = 0; i < count; i++) {
     const spread = width * (count === 1 ? .5 : .28 + i * .22)
