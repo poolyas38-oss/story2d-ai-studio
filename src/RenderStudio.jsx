@@ -179,22 +179,29 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
  }, [previewPlaying, total, scenes, characters, title, style])
  const startPreview = () => { if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return } if (previewTime >= total) setPreviewTime(0); setPreviewReviewed(false); setPreviewPlaying(true) }
  const currentPreview = sceneAtTime(previewTime)
- // Play the active scene's dialogue during preview using the selected speaker's browser TTS voice.
+ // Preview prefers uploaded dialogue audio; browser TTS is a fallback for lines without audio.
  useEffect(() => {
-  if (!('speechSynthesis' in window)) return
-  const synth = window.speechSynthesis
-  synth.cancel()
-  if (!previewPlaying) return () => synth.cancel()
-  const scene = currentPreview.scene
-  const lines = (scene?.dialogueLines?.length ? scene.dialogueLines : [{ speakerCharacterId: scene?.speakerCharacterId, text: scene?.dialogue || '' }]).filter(line => line.text?.trim())
-  if (!lines.length) return () => synth.cancel()
+  const synth = 'speechSynthesis' in window ? window.speechSynthesis : null
+  synth?.cancel()
+  if (!previewPlaying) return () => synth?.cancel()
+  const lines = dialogueSchedule(currentPreview.scene)
+  if (!lines.length) return () => synth?.cancel()
   const aliases = { no: ['no','nb','nn'], fil: ['fil','tl'] }
   let cancelled = false
+  let activeAudio = null
+  let timer = null
   const playLine = index => {
    if (cancelled || index >= lines.length) return
    const line = lines[index]
+   if (line.audioData) {
+    activeAudio = new Audio(line.audioData)
+    activeAudio.onended = () => playLine(index + 1)
+    activeAudio.onerror = () => { setMessage('Audio dialog tidak dapat diputar. Periksa format file.'); playLine(index + 1) }
+    activeAudio.play().catch(() => { if (!cancelled) setMessage('Browser menolak pemutaran audio. Tekan Putar Preview kembali.') })
+    return
+   }
    const speaker = characters.find(c => c.id === line.speakerCharacterId) || characters[0]
-   if (!speaker) { playLine(index + 1); return }
+   if (!speaker || !synth) { playLine(index + 1); return }
    const lang = speaker.voiceLang || 'id'
    const accepted = [lang, ...(aliases[lang] || [])]
    const matching = synth.getVoices().filter(v => accepted.includes((v.lang || '').toLowerCase().split('-')[0]))
@@ -208,8 +215,9 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
    utterance.onerror = () => playLine(index + 1)
    synth.speak(utterance)
   }
-  playLine(0)
-  return () => { cancelled = true; synth.cancel() }
+  const currentLine = lines.findIndex(line => previewTime < line.start + line.duration)
+  timer = window.setTimeout(() => playLine(Math.max(0, currentLine)), 0)
+  return () => { cancelled = true; window.clearTimeout(timer); activeAudio?.pause(); if (activeAudio) activeAudio.src = ''; synth?.cancel() }
  }, [previewPlaying, currentPreview.index, scenes, characters])
  const timeLabel = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
  const start = async () => {
