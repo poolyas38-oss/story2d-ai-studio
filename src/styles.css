@@ -67,3 +67,5 @@ button:focus-visible,label:focus-within{outline:2px solid #a79aff;outline-offset
 .music-volume{display:flex;align-items:center;gap:10px;color:#a9a7bc;font-size:10px}.music-volume input{flex:1;accent-color:#a78bfa}.music-volume b{min-width:34px;text-align:right;color:#d8d2ee}
 
 .dialogue-duration{display:grid;grid-template-columns:minmax(0,1fr) 105px;align-items:center;gap:10px;margin-top:8px}.dialogue-duration label{margin:0;font-size:10px}.dialogue-duration input{width:100%;padding:8px}
+
+.status-dot.saving{background:#f5b84b;box-shadow:0 0 8px #f5b84b66}.status-dot.error{background:#f87171;box-shadow:0 0 8px #f8717166}
