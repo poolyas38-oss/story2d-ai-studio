@@ -2,7 +2,7 @@
 
 Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi 2D lokal.
 
-## Status versi 0.8.3
+## Status versi 0.8.4
 
 ### Fitur
 - Editor naskah dan pemecahan otomatis menjadi adegan.
@@ -46,3 +46,11 @@ npm run build
 ```
 
 Jangan menyimpan API key di frontend atau repository publik.
+
+### Peningkatan karakter 0.8.4
+- Gerakan tubuh idle dengan napas dan sway halus.
+- Animasi berjalan/berlari dengan ayunan kaki dan lengan yang lebih terkoordinasi.
+- Kepala bergerak independen, kedipan mata lebih alami, dan arah pandangan berubah halus.
+- Ekspresi senang, sedih, marah, dan terkejut diperjelas.
+- Gerakan tangan untuk wave/point/talk lebih terartikulasi.
+- Catatan: karakter dari gambar referensi masih berupa sprite 2D, belum menjadi model ber-rig.
