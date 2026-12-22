@@ -171,7 +171,8 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
  useEffect(() => {
   const canvas = canvasRef.current
   if (!canvas) return
-  canvas.width = dimensions[0]; canvas.height = dimensions[1]
+  if (canvas.width !== dimensions[0]) canvas.width = dimensions[0]
+  if (canvas.height !== dimensions[1]) canvas.height = dimensions[1]
   if (previewPlaying || !scenes.length) return
   const ctx = canvas.getContext('2d')
   const point = sceneAtTime(previewTime)
