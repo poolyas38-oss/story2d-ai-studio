@@ -93,7 +93,7 @@ function dialogueViseme(dialogue, progress, duration) {
 function activeDialogue(scene, sceneProgress) {
   const lines = (scene?.dialogueLines?.length ? scene.dialogueLines : [{ speakerCharacterId: scene?.speakerCharacterId, text: scene?.dialogue || '' }]).filter(line => line.text?.trim())
   if (!lines.length) return null
-  const weights = lines.map(line => Math.max(1.2, line.text.trim().split(/\\s+/).length * 0.42))
+  const weights = lines.map(line => Math.max(1.2, line.text.trim().split(/\s+/).length * 0.42))
   const total = weights.reduce((sum, value) => sum + value, 0)
   let cursor = Math.min(0.999999, Math.max(0, sceneProgress)) * total
   for (let i = 0; i < lines.length; i++) { if (cursor < weights[i]) return { ...lines[i], progress: cursor / weights[i], duration: weights[i] }; cursor -= weights[i] }
