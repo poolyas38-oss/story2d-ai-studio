@@ -12,7 +12,7 @@ function loadReference(src, onLoad) {
 function rounded(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill()
 }
-function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape = 'closed', motion = 'idle') {
+function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape = 'closed', motion = 'idle', interaction = {}) {
   const color = character?.color || (index ? '#b85f79' : '#477da8')
   const reference = character?.referenceImage ? referenceImages.get(character.referenceImage) : null
   const phase = index * 1.73 + (String(character?.id || '').length % 7) * .31
@@ -22,7 +22,8 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   const breath = Math.sin(t * 2.05 + phase * .7)
   const talkPulse = motion === 'talk' ? Math.sin(t * 4.4 + phase) : 0
   const emotionLean = character?.expression === 'happy' ? -1.2 : character?.expression === 'sad' ? 1.8 : character?.expression === 'angry' ? -0.8 : 0
-  const sway = Math.sin(t * 0.9 + phase) * (motion === 'idle' ? 1.5 : 2.2) + emotionLean
+  const listenerNod = interaction.listening && !interaction.speaking ? Math.sin(t * 2.1 + phase) * 1.05 : 0
+  const sway = Math.sin(t * 0.9 + phase) * (motion === 'idle' ? 1.5 : 2.2) + emotionLean + listenerNod
   const bob = motion === 'run' ? Math.abs(Math.sin(cycle * 1.0)) * 5 : motion === 'walk' ? Math.abs(gait) * 2.5 : breath * 1.1 + talkPulse * .65
   ctx.save(); ctx.translate(x + sway, y + bob); ctx.scale(scale, scale)
   if (reference?.complete && reference.naturalWidth > 0) {
@@ -76,7 +77,7 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   ctx.fillStyle=shade(skin,-3)
   for (const hand of [leftHand,rightHand]) { ctx.beginPath(); ctx.ellipse(hand[0],hand[1],5.2,6,0,0,Math.PI*2); ctx.fill() }
   // Head has its own gentle counter-motion, rather than rotating the whole body.
-  const headTilt = Math.sin(t*.72+phase)*.035 + (character?.expression === 'sad' ? .025 : 0) + (motion === 'talk' ? Math.sin(t*4.4+phase)*.025 : 0) + (motion === 'wave' ? Math.sin(t*2.2+phase)*.018 : 0)
+  const headTilt = Math.sin(t*.72+phase)*.035 + (character?.expression === 'sad' ? .025 : 0) + (motion === 'talk' ? Math.sin(t*4.4+phase)*.025 : 0) + (motion === 'wave' ? Math.sin(t*2.2+phase)*.018 : 0) + (interaction.speaking ? Math.sin(t*3.2+phase)*.018 : listenerNod*.009)
   ctx.save(); ctx.translate(0,-39); ctx.rotate(headTilt); ctx.translate(0,39)
   ctx.fillStyle=shade(skin,-12); ctx.beginPath(); ctx.ellipse(-25,-35,7,10,-.12,0,Math.PI*2); ctx.ellipse(25,-35,7,10,.12,0,Math.PI*2); ctx.fill()
   const face=ctx.createRadialGradient(-10,-53,4,0,-34,42); face.addColorStop(0,shade(skin,20)); face.addColorStop(.72,skin); face.addColorStop(1,shade(skin,-20))
@@ -89,7 +90,7 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   const primaryBlink = blinkCycle > 4.72 && blinkCycle < 4.94 ? Math.max(.08,Math.abs(blinkCycle-4.83)/.11) : 1
   const doubleBlink = blinkCycle > 4.98 && blinkCycle < 5.08 ? Math.max(.08,Math.abs(blinkCycle-5.03)/.025) : 1
   const blink = Math.min(primaryBlink,doubleBlink)
-  const eyeLook = Math.sin(t*.42+phase)*.8 + (motion === 'talk' ? Math.sin(t*1.7+phase)*.55 : 0)
+  const eyeLook = Math.max(-1.5, Math.min(1.5, (interaction.gaze || 0) + Math.sin(t*.42+phase)*.28 + (motion === 'talk' ? Math.sin(t*1.7+phase)*.35 : 0)))
   const eyeY = character?.expression === 'surprised' ? -38 : -37
   ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(-10,eyeY,5.5,4.2*blink,0,0,Math.PI*2); ctx.ellipse(10,eyeY,5.5,4.2*blink,0,0,Math.PI*2); ctx.fill()
   ctx.fillStyle='#302a29'; ctx.beginPath(); ctx.ellipse(-9+eyeLook,eyeY,2.2,3.1*blink,0,0,Math.PI*2); ctx.ellipse(11+eyeLook,eyeY,2.2,3.1*blink,0,0,Math.PI*2); ctx.fill()
@@ -174,7 +175,11 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
     const travel = Math.sin(sceneProgress * Math.PI) * width * .055
     const speaking = Boolean(activeLine?.text?.trim()) && visibleCharacters[i].id === activeSpeakerId
     const viseme = speaking ? dialogueViseme(activeLine.text, activeLine.progress, activeLine.duration) : 'closed'
-    drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i, style, viseme, scene?.motion || 'idle')
+    const characterX = spread + (i % 2 ? -travel : travel)
+    const speakingNow = Boolean(activeLine?.text?.trim()) && visibleCharacters[i].id === activeSpeakerId
+    const speakerIndex = visibleCharacters.findIndex(character => character.id === activeSpeakerId)
+    const interaction = { speaking: speakingNow, listening: Boolean(activeLine?.text?.trim()) && !speakingNow, gaze: speakingNow ? 0 : speakerIndex >= 0 ? Math.sign((width * (count === 1 ? .5 : .28 + speakerIndex * .22)) - characterX) * .85 : 0 }
+    drawCharacter(ctx, visibleCharacters[i], characterX, height * .61, height / 720, t, i, style, viseme, speakingNow ? 'talk' : (scene?.motion || 'idle'), interaction)
   }
   ctx.fillStyle = 'rgba(15,17,30,.76)'; rounded(ctx, width * .055, height * .055, width * .89, height * .105, 18)
   ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(17, height * .034)}px Arial`; ctx.fillText(title || 'Cerita Animasi', width * .08, height * .123)
