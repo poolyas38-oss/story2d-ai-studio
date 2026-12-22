@@ -3,7 +3,7 @@
 Aplikasi web untuk menyusun naskah menjadi storyboard animasi 2D.
 
 ## Status
-Versi 0.3.0: studio cerita, storyboard, pustaka karakter dengan gambar referensi, dan renderer animasi vektor di browser.
+Versi 0.5.0: studio cerita, storyboard per adegan, pustaka karakter, renderer animasi, pemulihan proyek JSON, dan dukungan PWA.
 
 ### Fitur yang tersedia
 - Editor judul dan naskah cerita.
