@@ -130,16 +130,45 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
  const [message, setMessage] = useState('')
  const [format, setFormat] = useState('')
  const [referenceRevision, setReferenceRevision] = useState(0)
+ const [previewPlaying, setPreviewPlaying] = useState(false)
+ const [previewTime, setPreviewTime] = useState(0)
+ const [previewReviewed, setPreviewReviewed] = useState(false)
+ const previewCanvasRef = canvasRef
  useEffect(() => { [...characters.map(character => character.referenceImage), ...scenes.map(scene => scene.backgroundImage)].filter(Boolean).forEach(src => loadReference(src, () => setReferenceRevision(v => v + 1))) }, [characters, scenes])
  const total = scenes.reduce((sum, s) => sum + Math.max(1, Number(s.duration) || 5), 0)
  const dimensions = ratio === '9:16' ? [720, 1280] : ratio === '1:1' ? [900, 900] : [1280, 720]
+ const sceneAtTime = (time) => { let cursor = 0; for (let i = 0; i < scenes.length; i++) { const duration = Math.max(1, Number(scenes[i].duration) || 5); if (time < cursor + duration || i === scenes.length - 1) return { scene: scenes[i], index: i, progress: Math.max(0, Math.min(1, (time - cursor) / duration)) }; cursor += duration } return { scene: scenes[0], index: 0, progress: 0 } }
+ useEffect(() => { setPreviewPlaying(false); setPreviewTime(0); setPreviewReviewed(false) }, [scenes, characters, ratio, title, style])
  useEffect(() => {
   const canvas = canvasRef.current
   if (!canvas) return
   canvas.width = dimensions[0]; canvas.height = dimensions[1]
+  if (previewPlaying || !scenes.length) return
   const ctx = canvas.getContext('2d')
-  drawFrame(ctx, canvas.width, canvas.height, scenes[0], characters, 0, 0, 0, title, style)
- }, [ratio, scenes, characters, title, style, referenceRevision])
+  const point = sceneAtTime(previewTime)
+  drawFrame(ctx, canvas.width, canvas.height, point.scene, characters, previewTime, point.index, point.progress, title, style)
+ }, [ratio, scenes, characters, title, style, referenceRevision, previewTime, previewPlaying])
+ useEffect(() => {
+  if (!previewPlaying) return
+  const canvas = previewCanvasRef.current
+  if (!canvas) return
+  let raf = 0
+  let started = performance.now() - previewTime * 1000
+  const tick = now => {
+   const elapsed = Math.min(total, Math.max(0, (now - started) / 1000))
+   const point = sceneAtTime(elapsed)
+   const ctx = canvas.getContext('2d')
+   drawFrame(ctx, canvas.width, canvas.height, point.scene, characters, elapsed, point.index, point.progress, title, style)
+   setPreviewTime(elapsed)
+   if (elapsed >= total) { setPreviewPlaying(false); setPreviewReviewed(true); return }
+   raf = requestAnimationFrame(tick)
+  }
+  raf = requestAnimationFrame(tick)
+  return () => cancelAnimationFrame(raf)
+ }, [previewPlaying, total, scenes, characters, title, style])
+ const startPreview = () => { if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return } if (previewTime >= total) setPreviewTime(0); setPreviewReviewed(false); setPreviewPlaying(true) }
+ const currentPreview = sceneAtTime(previewTime)
+ const timeLabel = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
  const start = async () => {
   if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return }
   const canvas = canvasRef.current
@@ -184,10 +213,10 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
  }
  return <div className="render-page">
   <div className="render-intro"><div><div className="eyebrow">ANIMATION RENDERER</div><h2>Produksi video animasi</h2><p>Render adegan storyboard menjadi video animasi 2D sederhana langsung di browser.</p></div><div className="render-mark"><Film size={30}/></div></div>
-  <div className="render-grid"><section className="panel render-preview"><div className="panel-head"><h2>Pratinjau kanvas</h2><span className="muted">{dimensions[0]} × {dimensions[1]} · {ratio}</span></div><canvas ref={canvasRef} className="render-canvas"/><div className="render-meta"><span>{scenes.length} adegan</span><span>{total} detik</span><span>{characters.length} karakter</span></div></section>
-   <section className="panel render-controls"><div className="render-icon"><Film size={24}/></div><h3>Ekspor animasi</h3><p>Setiap adegan dianimasikan dengan gerakan karakter, latar, dan teks dialog. Proses dilakukan di perangkat Anda.</p><div className="render-spec"><div><span>Format</span><b>MP4 jika didukung, selain itu WebM</b></div><div><span>Frame rate</span><b>30 FPS</b></div><div><span>Rasio</span><b>{ratio}</b></div><div><span>Durasi</span><b>{total} detik</b></div></div>
-    <button className="primary-button render-button" disabled={status==='recording'||!scenes.length} onClick={start}>{status==='recording'?<><LoaderCircle className="spin" size={17}/> Merender {progress}%</>:<><Play size={17}/> Render & Unduh Video</>}</button>
-    {status==='recording'&&<div className="progress-track"><i style={{width:progress+'%'}}/></div>}
+  <div className="render-grid"><section className="panel render-preview"><div className="panel-head"><h2>Pratinjau kanvas</h2><span className="muted">{dimensions[0]} × {dimensions[1]} · {ratio}</span></div><canvas ref={canvasRef} className="render-canvas"/><div className="render-meta"><span>{scenes.length} adegan</span><span>{total} detik</span><span>{characters.length} karakter</span></div><div className="preview-player-controls"><div className="preview-player-actions"><button className="primary-button" onClick={startPreview} disabled={!scenes.length || previewPlaying}><Play size={16}/> {previewTime > 0 && previewTime < total ? 'Lanjutkan Preview' : 'Putar Preview'}</button><button className="secondary-button" onClick={()=>{setPreviewPlaying(false);setPreviewTime(0);setPreviewReviewed(false)}} disabled={!scenes.length}>Ulangi</button><button className="secondary-button" onClick={()=>setPreviewPlaying(false)} disabled={!previewPlaying}>Jeda</button><span className="muted">Adegan {scenes.length ? currentPreview.index + 1 : 0}/{scenes.length}</span></div><input className="preview-timeline" aria-label="Posisi pratinjau video" type="range" min="0" max={Math.max(1,total)} step="0.1" value={Math.min(previewTime,total)} onChange={e=>{setPreviewPlaying(false);setPreviewTime(Number(e.target.value));setPreviewReviewed(false)}} disabled={!scenes.length}/><div className="preview-time-labels"><span>{timeLabel(previewTime)}</span><span>{timeLabel(total)}</span></div><small className="muted">{previewReviewed ? 'Preview selesai. Proyek siap dirender.' : 'Tinjau seluruh adegan sebelum mengekspor video.'}</small></div></section>
+   <section className="panel render-controls"><div className="render-icon"><Film size={24}/></div><h3>Ekspor animasi</h3><p>Setelah seluruh adegan selesai ditinjau melalui Preview, Anda dapat merender video final.</p><div className="render-spec"><div><span>Format</span><b>MP4 jika didukung, selain itu WebM</b></div><div><span>Frame rate</span><b>30 FPS</b></div><div><span>Rasio</span><b>{ratio}</b></div><div><span>Durasi</span><b>{total} detik</b></div></div>
+    <button className="primary-button render-button" disabled={status==='recording'||!scenes.length||!previewReviewed} onClick={start}>{status==='recording'?<><LoaderCircle className="spin" size={17}/> Merender {progress}%</>:<><Play size={17}/> Render & Unduh Video</>}</button>
+    {!previewReviewed && <small className="render-note">Tombol render akan aktif setelah Anda memutar preview sampai selesai. Jika mengubah adegan, preview perlu ditinjau ulang.</small>}{status==='recording'&&<div className="progress-track"><i style={{width:progress+'%'}}/></div>}
     {message&&<div className={status==='error'?'render-message error':'render-message'}>{status==='done'?<CheckCircle2 size={17}/>:status==='error'?<AlertCircle size={17}/>:<Film size={17}/>}<span>{message}</span></div>}
     <small className="render-note">Catatan: ini adalah renderer animasi 2D berbasis bentuk vektor. Belum menggunakan AI generatif untuk membuat ilustrasi atau gerakan sinematik.</small>
    </section></div>
