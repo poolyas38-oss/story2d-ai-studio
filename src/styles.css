@@ -71,3 +71,5 @@ button:focus-visible,label:focus-within{outline:2px solid #a79aff;outline-offset
 .status-dot.saving{background:#f5b84b;box-shadow:0 0 8px #f5b84b66}.status-dot.error{background:#f87171;box-shadow:0 0 8px #f8717166}
 
 .render-quality-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.render-quality-controls label{display:grid;gap:6px;color:#aaa9bd;font-size:10px}.render-quality-controls select{width:100%;background:#111827;border:1px solid #344058;border-radius:8px;color:#eeeefa;padding:9px;font-size:11px}
+
+.scene-order-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.editor-actions{gap:10px;flex-wrap:wrap}.editor-actions>button{flex:0 0 auto}.scene-order-actions .secondary-button{padding:9px 11px}.secondary-button:disabled{opacity:.4;cursor:not-allowed}
