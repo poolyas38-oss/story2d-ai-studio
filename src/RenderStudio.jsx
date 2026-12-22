@@ -279,7 +279,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   const AudioContextClass = window.AudioContext || window.webkitAudioContext
   if (audioItems.length && !AudioContextClass) { setMessage('Browser tidak mendukung pencampuran audio. Gunakan Chrome atau Edge versi terbaru.'); return }
   const ext = mime.includes('mp4') ? 'mp4' : 'webm'
-  setFormat(ext.toUpperCase()); setStatus('recording'); setProgress(0); setMessage(audioItems.length ? 'Merender video dan mencampur audio dialog...' : 'Merender video tanpa audio dialog...')
+  setFormat(ext.toUpperCase()); setStatus('recording'); setProgress(0); setMessage(audioItems.length ? 'Merender video dan mencampur track audio...' : 'Merender video tanpa audio dialog...')
   let audioContext = null
   let destination = null
   const audioElements = []
@@ -361,7 +361,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   a.href = url; a.download = `${(title || 'story2d').replace(/[^a-z0-9_-]/gi, '-')}-animasi.${ext}`; a.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
   setStatus('done')
-  setMessage(`Video ${ext.toUpperCase()} selesai. ${audioItems.length} audio dialog disertakan; ${missingAudio} baris dialog belum memiliki berkas audio.`)
+  setMessage(`Video ${ext.toUpperCase()} selesai. ${dialogueAudioCount} baris dialog, ${scenes.filter(scene => scene.soundEffect?.audioData).length} efek suara, dan ${musicTrack?.audioData ? 1 : 0} musik latar disertakan. ${missingAudio} baris dialog belum memiliki berkas audio.`)
  }
  return <div className="render-page">
   <div className="render-intro"><div><div className="eyebrow">ANIMATION RENDERER</div><h2>Produksi video animasi</h2><p>Render adegan storyboard menjadi video animasi 2D sederhana langsung di browser.</p></div><div className="render-mark"><Film size={30}/></div></div>
