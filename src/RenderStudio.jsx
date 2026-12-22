@@ -148,6 +148,7 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
 export default function RenderStudio({ scenes, characters, ratio, title, style, musicTrack, onMusicTrackChange, onMusicUpload }) {
  const canvasRef = useRef(null)
  const cancelRef = useRef(false)
+ const lastPreviewUpdateRef = useRef(0)
  const [status, setStatus] = useState('idle')
  const [progress, setProgress] = useState(0)
  const [message, setMessage] = useState('')
@@ -187,14 +188,14 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
    const point = sceneAtTime(elapsed)
    const ctx = canvas.getContext('2d')
    drawFrame(ctx, canvas.width, canvas.height, point.scene, characters, elapsed, point.index, point.progress, title, style)
-   setPreviewTime(elapsed)
+   if (elapsed - lastPreviewUpdateRef.current >= 0.1 || elapsed >= total) { lastPreviewUpdateRef.current = elapsed; setPreviewTime(elapsed) }
    if (elapsed >= total) { setPreviewPlaying(false); setPreviewReviewed(true); return }
    raf = requestAnimationFrame(tick)
   }
   raf = requestAnimationFrame(tick)
   return () => cancelAnimationFrame(raf)
  }, [previewPlaying, total, scenes, characters, title, style])
- const startPreview = () => { if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return } if (previewTime >= total) setPreviewTime(0); setPreviewReviewed(false); setPreviewPlaying(true) }
+ const startPreview = () => { lastPreviewUpdateRef.current = previewTime; if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return } if (previewTime >= total) setPreviewTime(0); setPreviewReviewed(false); setPreviewPlaying(true) }
  const currentPreview = sceneAtTime(previewTime)
  // Preview schedules each dialogue line on the scene timeline.
  useEffect(() => {
