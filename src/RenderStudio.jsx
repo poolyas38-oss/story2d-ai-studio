@@ -18,7 +18,7 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   const speed = motion === 'run' ? 8 : motion === 'walk' ? 3.4 : motion === 'wave' ? 2.4 : 1.8
   const swing = Math.sin(t * speed + index)
   const bob = Math.sin(t * (motion === 'run' ? 8 : 2.4) + index) * (motion === 'run' ? 7 : motion === 'walk' ? 4 : 2)
-  ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale)
+  ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale); ctx.rotate(Math.sin(t * 0.65 + index) * 0.015)
   if (reference?.complete && reference.naturalWidth > 0) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(-66, -94, 132, 188, 13); ctx.clip()
     const ratio = Math.max(132 / reference.naturalWidth, 188 / reference.naturalHeight)
@@ -59,8 +59,9 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   ctx.strokeStyle=shade(hair,24); ctx.lineWidth=2.2; ctx.lineCap='round'
   ctx.beginPath(); ctx.moveTo(-18,-60); ctx.quadraticCurveTo(-7,-72,2,-70); ctx.moveTo(1,-59); ctx.quadraticCurveTo(13,-69,20,-58); ctx.stroke()
   // Eyes, brows, nose and mouth
-  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(-10,-37,5.5,4,0,0,Math.PI*2); ctx.ellipse(10,-37,5.5,4,0,0,Math.PI*2); ctx.fill()
-  ctx.fillStyle='#302a29'; ctx.beginPath(); ctx.ellipse(-9,-37,2.2,3.1,0,0,Math.PI*2); ctx.ellipse(11,-37,2.2,3.1,0,0,Math.PI*2); ctx.fill()
+  const blink = Math.abs(Math.sin(t * 0.7 + index * 1.7)) > .985 ? .18 : 1
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(-10,-37,5.5,4*blink,0,0,Math.PI*2); ctx.ellipse(10,-37,5.5,4*blink,0,0,Math.PI*2); ctx.fill()
+  ctx.fillStyle='#302a29'; ctx.beginPath(); ctx.ellipse(-9,-37,2.2,3.1*blink,0,0,Math.PI*2); ctx.ellipse(11,-37,2.2,3.1*blink,0,0,Math.PI*2); ctx.fill()
   ctx.strokeStyle=hair; ctx.lineWidth=2.4; ctx.beginPath(); const browTilt = character?.expression === 'angry' ? 5 : character?.expression === 'sad' ? -4 : 0; ctx.moveTo(-16,-45+browTilt); ctx.lineTo(-5,-46-browTilt*.35); ctx.moveTo(5,-46-browTilt*.35); ctx.lineTo(16,-44+browTilt); ctx.stroke()
   ctx.strokeStyle=shade(skin,-35); ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(1,-33); ctx.lineTo(-1,-25); ctx.lineTo(3,-24); ctx.stroke()
   // Five viseme shapes: A wide, I narrow, U pursed, E mid, O round.
