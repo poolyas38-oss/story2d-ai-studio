@@ -3,15 +3,15 @@
   "short_name": "Story2D",
   "description": "Studio pembuat storyboard dan animasi 2D",
   "lang": "id",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#10101c",
   "theme_color": "#10101c",
   "orientation": "any",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
