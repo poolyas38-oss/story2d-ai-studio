@@ -12,7 +12,7 @@ function loadReference(src, onLoad) {
 function rounded(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill()
 }
-function drawCharacter(ctx, character, x, y, scale, t, index, style) {
+function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape = 'closed') {
   const color = character?.color || (index ? '#b85f79' : '#477da8')
   const reference = character?.referenceImage ? referenceImages.get(character.referenceImage) : null
   const bob = Math.sin(t * 2.4 + index) * 3
@@ -60,13 +60,35 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style) {
   ctx.fillStyle='#302a29'; ctx.beginPath(); ctx.ellipse(-9,-37,2.2,3.1,0,0,Math.PI*2); ctx.ellipse(11,-37,2.2,3.1,0,0,Math.PI*2); ctx.fill()
   ctx.strokeStyle=hair; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(-16,-45); ctx.lineTo(-5,-46); ctx.moveTo(5,-46); ctx.lineTo(16,-44); ctx.stroke()
   ctx.strokeStyle=shade(skin,-35); ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(1,-33); ctx.lineTo(-1,-25); ctx.lineTo(3,-24); ctx.stroke()
-  ctx.strokeStyle='#8b514d'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-6,-16); ctx.quadraticCurveTo(0,-12,7,-16); ctx.stroke()
+  // Five viseme shapes: A wide, I narrow, U pursed, E mid, O round.
+  const mouth = { A: [-7, 5.2, 8.5], I: [-15, 2.1, 6.5], U: [-12, 4.0, 4.8], E: [-13, 3.1, 7.2], O: [-10, 5.1, 5.5] }[mouthShape]
+  if (mouth) {
+    ctx.fillStyle = '#6f3438'
+    ctx.beginPath(); ctx.ellipse(0, mouth[0], mouth[2], mouth[1], 0, 0, Math.PI * 2); ctx.fill()
+    if (mouthShape === 'A' || mouthShape === 'E') {
+      ctx.fillStyle = 'rgba(255,255,255,.88)'
+      ctx.fillRect(-mouth[2] * .62, mouth[0] - mouth[1] * .72, mouth[2] * 1.24, 1.4)
+    }
+    ctx.strokeStyle = '#8b514d'; ctx.lineWidth = 1.2
+    ctx.beginPath(); ctx.ellipse(0, mouth[0], mouth[2], mouth[1], 0, 0, Math.PI * 2); ctx.stroke()
+  } else {
+    ctx.strokeStyle='#8b514d'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-6,-16); ctx.quadraticCurveTo(0,-12,7,-16); ctx.stroke()
+  }
   if (realistic) {
     ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=1
     ctx.beginPath(); ctx.arc(-9,-49,4,-2.8,-1.4); ctx.stroke()
     ctx.fillStyle='rgba(195,105,95,.16)'; ctx.beginPath(); ctx.ellipse(-17,-25,5,2,0,0,Math.PI*2); ctx.ellipse(17,-25,5,2,0,0,Math.PI*2); ctx.fill()
   }
   ctx.restore()
+}
+function dialogueViseme(dialogue, progress, duration) {
+  const vowels = (dialogue || '').toLocaleUpperCase().match(/[AIUEO]/g) || []
+  if (!vowels.length) return 'closed'
+  const elapsed = Math.max(0, progress) * Math.max(1, duration || 5)
+  const beat = 0.19
+  const phase = elapsed % (vowels.length * beat + 0.16)
+  if (phase >= vowels.length * beat) return 'closed'
+  return vowels[Math.min(vowels.length - 1, Math.floor(phase / beat))]
 }
 function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, sceneProgress, title, style) {
   const g = ctx.createLinearGradient(0, 0, 0, height); g.addColorStop(0, '#77a9d5'); g.addColorStop(.66, '#d2e1d8'); g.addColorStop(1, '#f7d6a7')
@@ -83,7 +105,9 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
   for (let i = 0; i < count; i++) {
     const spread = width * (count === 1 ? .5 : .28 + i * .22)
     const travel = Math.sin(sceneProgress * Math.PI) * width * .055
-    drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i, style)
+    const speaking = i === 0 && Boolean(scene?.dialogue?.trim())
+    const viseme = speaking ? dialogueViseme(scene.dialogue, sceneProgress, scene.duration) : 'closed'
+    drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i, style, viseme)
   }
   ctx.fillStyle = 'rgba(15,17,30,.76)'; rounded(ctx, width * .055, height * .055, width * .89, height * .105, 18)
   ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(17, height * .034)}px Arial`; ctx.fillText(title || 'Cerita Animasi', width * .08, height * .123)
