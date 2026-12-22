@@ -252,8 +252,9 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   music.loop = true
   music.volume = Math.min(1, Math.max(0, Number(musicTrack.volume ?? 0.28)))
   music.preload = 'auto'
-  music.currentTime = Math.max(0, previewTime)
-  music.play().catch(() => setMessage('Musik latar tidak dapat diputar di browser ini.'))
+  const startMusic = () => { if (previewTime > 0 && Number.isFinite(music.duration)) music.currentTime = Math.min(previewTime, Math.max(0, music.duration - 0.05)); music.play().catch(() => setMessage('Musik latar tidak dapat diputar di browser ini.')) }
+  if (music.readyState >= 1) startMusic()
+  else music.addEventListener('loadedmetadata', startMusic, { once: true })
   return () => { music.pause(); music.src = '' }
  }, [previewPlaying, currentPreview.index, musicTrack])
  useEffect(() => {
