@@ -12,31 +12,63 @@ function loadReference(src, onLoad) {
 function rounded(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill()
 }
-function drawCharacter(ctx, character, x, y, scale, t, index) {
-  const color = character?.color || (index ? '#ff759e' : '#55a6ff')
+function drawCharacter(ctx, character, x, y, scale, t, index, style) {
+  const color = character?.color || (index ? '#b85f79' : '#477da8')
   const reference = character?.referenceImage ? referenceImages.get(character.referenceImage) : null
-  const bob = Math.sin(t * 3 + index) * 7
+  const bob = Math.sin(t * 2.4 + index) * 3
   ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale)
   if (reference?.complete && reference.naturalWidth > 0) {
-    ctx.save(); ctx.beginPath(); ctx.roundRect(-64, -88, 128, 176, 14); ctx.clip()
-    const ratio = Math.max(128 / reference.naturalWidth, 176 / reference.naturalHeight)
+    ctx.save(); ctx.beginPath(); ctx.roundRect(-66, -94, 132, 188, 13); ctx.clip()
+    const ratio = Math.max(132 / reference.naturalWidth, 188 / reference.naturalHeight)
     const rw = reference.naturalWidth * ratio, rh = reference.naturalHeight * ratio
-    ctx.drawImage(reference, -rw / 2, -88 + (176 - rh) / 2, rw, rh)
+    ctx.drawImage(reference, -rw / 2, -94 + (188 - rh) / 2, rw, rh)
     ctx.restore(); ctx.restore(); return
   }
-  ctx.fillStyle = '#20243a'; ctx.beginPath(); ctx.ellipse(0, 88, 34, 9, 0, 0, Math.PI * 2); ctx.fill()
-  ctx.strokeStyle = '#26334b'; ctx.lineWidth = 9; ctx.lineCap = 'round'
-  ctx.beginPath(); ctx.moveTo(-12, 55); ctx.lineTo(-17 + Math.sin(t * 5) * 5, 82); ctx.moveTo(12, 55); ctx.lineTo(17 - Math.sin(t * 5) * 5, 82); ctx.stroke()
-  ctx.fillStyle = color; rounded(ctx, -29, 5, 58, 58, 17)
-  ctx.strokeStyle = '#26334b'; ctx.lineWidth = 8
-  ctx.beginPath(); ctx.moveTo(-25, 18); ctx.lineTo(-43, 43 + Math.sin(t * 4 + index) * 7); ctx.moveTo(25, 18); ctx.lineTo(43, 40 - Math.sin(t * 4 + index) * 7); ctx.stroke()
-  ctx.fillStyle = '#f3c9a8'; ctx.beginPath(); ctx.arc(0, -24, 31, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#26334b'; ctx.beginPath(); ctx.arc(-11, -29, 3.5, 0, Math.PI * 2); ctx.arc(11, -29, 3.5, 0, Math.PI * 2); ctx.fill()
-  ctx.strokeStyle = '#9b5e58'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -18, 8, .15, Math.PI - .15); ctx.stroke()
-  ctx.fillStyle = '#26334b'; ctx.beginPath(); ctx.arc(0, -43, 28, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(-27, -44, 54, 8)
+  const realistic = style === 'Semi-realistis 2D'
+  const skin = character?.skinTone || '#c98f70'
+  const hair = character?.hairColor || '#30251f'
+  const shirt = color
+  const shade = (hex, amount) => {
+    const n = parseInt(hex.replace('#',''),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255
+    return '#' + [r,g,b].map(v=>Math.max(0,Math.min(255,v+amount)).toString(16).padStart(2,'0')).join('')
+  }
+  ctx.fillStyle = 'rgba(17,24,39,.24)'; ctx.beginPath(); ctx.ellipse(0, 91, 38, 8, 0, 0, Math.PI*2); ctx.fill()
+  // Legs, shoes and natural stance
+  ctx.lineCap='round'; ctx.strokeStyle=realistic?'#39465a':'#26334b'; ctx.lineWidth=realistic?13:10
+  ctx.beginPath(); ctx.moveTo(-13,48); ctx.lineTo(-17+Math.sin(t*2.2+index)*2,78); ctx.moveTo(13,48); ctx.lineTo(17-Math.sin(t*2.2+index)*2,78); ctx.stroke()
+  ctx.strokeStyle='#202638'; ctx.lineWidth=9
+  ctx.beginPath(); ctx.moveTo(-17,79); ctx.lineTo(-28,82); ctx.moveTo(17,79); ctx.lineTo(28,82); ctx.stroke()
+  // Neck and torso with soft fabric shading
+  const shirtGrad=ctx.createLinearGradient(-32,0,32,55); shirtGrad.addColorStop(0,shade(shirt,28)); shirtGrad.addColorStop(.52,shirt); shirtGrad.addColorStop(1,shade(shirt,-35))
+  ctx.fillStyle=skin; rounded(ctx,-9,-4,18,22,6)
+  ctx.fillStyle=shirtGrad; ctx.beginPath(); ctx.moveTo(-15,2); ctx.quadraticCurveTo(-31,4,-32,20); ctx.lineTo(-27,57); ctx.quadraticCurveTo(0,66,27,57); ctx.lineTo(32,20); ctx.quadraticCurveTo(31,4,15,2); ctx.closePath(); ctx.fill()
+  ctx.strokeStyle='rgba(255,255,255,.22)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-8,12); ctx.quadraticCurveTo(-2,25,-5,48); ctx.stroke()
+  // Arms, hands and subtle sleeve seams
+  ctx.strokeStyle=shade(shirt,-18); ctx.lineWidth=12; ctx.lineCap='round'
+  ctx.beginPath(); ctx.moveTo(-25,14); ctx.lineTo(-39,42+Math.sin(t*2+index)*2); ctx.moveTo(25,14); ctx.lineTo(39,42-Math.sin(t*2+index)*2); ctx.stroke()
+  ctx.strokeStyle=skin; ctx.lineWidth=9; ctx.beginPath(); ctx.moveTo(-39,42); ctx.lineTo(-40,53); ctx.moveTo(39,42); ctx.lineTo(40,53); ctx.stroke()
+  // Ears and face with dimensional skin shading
+  ctx.fillStyle=shade(skin,-12); ctx.beginPath(); ctx.ellipse(-25,-35,7,10,-.12,0,Math.PI*2); ctx.ellipse(25,-35,7,10,.12,0,Math.PI*2); ctx.fill()
+  const face=ctx.createRadialGradient(-10,-53,4,0,-34,42); face.addColorStop(0,shade(skin,20)); face.addColorStop(.72,skin); face.addColorStop(1,shade(skin,-20))
+  ctx.fillStyle=face; ctx.beginPath(); ctx.ellipse(0,-37,27,34,0,0,Math.PI*2); ctx.fill()
+  // Hair silhouette and individual locks
+  ctx.fillStyle=hair; ctx.beginPath(); ctx.moveTo(-27,-43); ctx.quadraticCurveTo(-32,-75,-7,-75); ctx.quadraticCurveTo(18,-82,29,-54); ctx.lineTo(25,-43); ctx.quadraticCurveTo(8,-58,-2,-52); ctx.quadraticCurveTo(-15,-45,-27,-43); ctx.fill()
+  ctx.strokeStyle=shade(hair,24); ctx.lineWidth=2.2; ctx.lineCap='round'
+  ctx.beginPath(); ctx.moveTo(-18,-60); ctx.quadraticCurveTo(-7,-72,2,-70); ctx.moveTo(1,-59); ctx.quadraticCurveTo(13,-69,20,-58); ctx.stroke()
+  // Eyes, brows, nose and mouth
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(-10,-37,5.5,4,0,0,Math.PI*2); ctx.ellipse(10,-37,5.5,4,0,0,Math.PI*2); ctx.fill()
+  ctx.fillStyle='#302a29'; ctx.beginPath(); ctx.ellipse(-9,-37,2.2,3.1,0,0,Math.PI*2); ctx.ellipse(11,-37,2.2,3.1,0,0,Math.PI*2); ctx.fill()
+  ctx.strokeStyle=hair; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(-16,-45); ctx.lineTo(-5,-46); ctx.moveTo(5,-46); ctx.lineTo(16,-44); ctx.stroke()
+  ctx.strokeStyle=shade(skin,-35); ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(1,-33); ctx.lineTo(-1,-25); ctx.lineTo(3,-24); ctx.stroke()
+  ctx.strokeStyle='#8b514d'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-6,-16); ctx.quadraticCurveTo(0,-12,7,-16); ctx.stroke()
+  if (realistic) {
+    ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=1
+    ctx.beginPath(); ctx.arc(-9,-49,4,-2.8,-1.4); ctx.stroke()
+    ctx.fillStyle='rgba(195,105,95,.16)'; ctx.beginPath(); ctx.ellipse(-17,-25,5,2,0,0,Math.PI*2); ctx.ellipse(17,-25,5,2,0,0,Math.PI*2); ctx.fill()
+  }
   ctx.restore()
 }
-function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, sceneProgress, title) {
+function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, sceneProgress, title, style) {
   const g = ctx.createLinearGradient(0, 0, 0, height); g.addColorStop(0, '#77a9d5'); g.addColorStop(.66, '#d2e1d8'); g.addColorStop(1, '#f7d6a7')
   ctx.fillStyle = g; ctx.fillRect(0, 0, width, height)
   const background = scene?.backgroundImage ? referenceImages.get(scene.backgroundImage) : null
@@ -51,7 +83,7 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
   for (let i = 0; i < count; i++) {
     const spread = width * (count === 1 ? .5 : .28 + i * .22)
     const travel = Math.sin(sceneProgress * Math.PI) * width * .055
-    drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i)
+    drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i, style)
   }
   ctx.fillStyle = 'rgba(15,17,30,.76)'; rounded(ctx, width * .055, height * .055, width * .89, height * .105, 18)
   ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(17, height * .034)}px Arial`; ctx.fillText(title || 'Cerita Animasi', width * .08, height * .123)
@@ -66,7 +98,7 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
   ctx.fillText(`ADEGAN ${sceneIndex + 1}`, width * .84, height * .965)
 }
 
-export default function RenderStudio({ scenes, characters, ratio, title }) {
+export default function RenderStudio({ scenes, characters, ratio, title, style }) {
  const canvasRef = useRef(null)
  const [status, setStatus] = useState('idle')
  const [progress, setProgress] = useState(0)
@@ -81,8 +113,8 @@ export default function RenderStudio({ scenes, characters, ratio, title }) {
   if (!canvas) return
   canvas.width = dimensions[0]; canvas.height = dimensions[1]
   const ctx = canvas.getContext('2d')
-  drawFrame(ctx, canvas.width, canvas.height, scenes[0], characters, 0, 0, 0, title)
- }, [ratio, scenes, characters, title, referenceRevision])
+  drawFrame(ctx, canvas.width, canvas.height, scenes[0], characters, 0, 0, 0, title, style)
+ }, [ratio, scenes, characters, title, style, referenceRevision])
  const start = async () => {
   if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return }
   const canvas = canvasRef.current
@@ -110,7 +142,7 @@ export default function RenderStudio({ scenes, characters, ratio, title }) {
    let cursor = 0, index = 0, local = 0
    for (let i = 0; i < scenes.length; i++) { const d = Math.max(1, Number(scenes[i].duration) || 5); if (bounded < cursor + d || i === scenes.length - 1) { index = i; local = Math.min(1, (bounded - cursor) / d); break } cursor += d }
    const ctx = canvas.getContext('2d')
-   drawFrame(ctx, canvas.width, canvas.height, scenes[index], characters, elapsed, index, local, title)
+   drawFrame(ctx, canvas.width, canvas.height, scenes[index], characters, elapsed, index, local, title, style)
    setProgress(Math.min(99, Math.round(bounded / total * 100)))
    if (elapsed < total) raf = requestAnimationFrame(draw)
    else { setProgress(100); recorder.stop() }
