@@ -175,29 +175,30 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
   synth.cancel()
   if (!previewPlaying) return () => synth.cancel()
   const scene = currentPreview.scene
-  const dialogue = scene?.dialogue?.trim()
-  if (!dialogue) return () => synth.cancel()
-  const speaker = characters.find(c => c.id === scene.speakerCharacterId) || characters.find(c => (scene.selectedCharacterIds || []).includes(c.id)) || characters[0]
-  if (!speaker) return () => synth.cancel()
-  const lang = speaker.voiceLang || 'id'
+  const lines = (scene?.dialogueLines?.length ? scene.dialogueLines : [{ speakerCharacterId: scene?.speakerCharacterId, text: scene?.dialogue || '' }]).filter(line => line.text?.trim())
+  if (!lines.length) return () => synth.cancel()
   const aliases = { no: ['no','nb','nn'], fil: ['fil','tl'] }
-  const accepted = [lang, ...(aliases[lang] || [])]
-  const available = synth.getVoices()
-  const matching = available.filter(v => accepted.includes((v.lang || '').toLowerCase().split('-')[0]))
-  const voice = speaker.voiceURI
-   ? matching.find(v => v.voiceURI === speaker.voiceURI)
-   : matching.find(v => (v.lang || '').toLowerCase() === (speaker.voice || '').toLowerCase()) || matching[0]
-  if (!voice) {
-   setMessage('Tidak ada suara ' + lang + ' pada perangkat ini. Preview visual tetap berjalan tanpa dialog suara.')
-   return () => synth.cancel()
+  let cancelled = false
+  const playLine = index => {
+   if (cancelled || index >= lines.length) return
+   const line = lines[index]
+   const speaker = characters.find(c => c.id === line.speakerCharacterId) || characters[0]
+   if (!speaker) { playLine(index + 1); return }
+   const lang = speaker.voiceLang || 'id'
+   const accepted = [lang, ...(aliases[lang] || [])]
+   const matching = synth.getVoices().filter(v => accepted.includes((v.lang || '').toLowerCase().split('-')[0]))
+   const voice = speaker.voiceURI ? matching.find(v => v.voiceURI === speaker.voiceURI) : matching.find(v => (v.lang || '').toLowerCase() === (speaker.voice || '').toLowerCase()) || matching[0]
+   if (!voice) { setMessage('Suara untuk salah satu pembicara tidak tersedia pada perangkat.'); playLine(index + 1); return }
+   const utterance = new SpeechSynthesisUtterance(line.text)
+   utterance.voice = voice; utterance.lang = voice.lang
+   utterance.pitch = Math.min(2, Math.max(0.5, Number(speaker.voicePitch ?? 1)))
+   utterance.rate = Math.min(2, Math.max(0.5, Number(speaker.voiceRate ?? 1)))
+   utterance.onend = () => playLine(index + 1)
+   utterance.onerror = () => playLine(index + 1)
+   synth.speak(utterance)
   }
-  const utterance = new SpeechSynthesisUtterance(dialogue)
-  utterance.voice = voice
-  utterance.lang = voice.lang
-  utterance.pitch = Math.min(2, Math.max(0.5, Number(speaker.voicePitch ?? 1)))
-  utterance.rate = Math.min(2, Math.max(0.5, Number(speaker.voiceRate ?? 1)))
-  synth.speak(utterance)
-  return () => synth.cancel()
+  playLine(0)
+  return () => { cancelled = true; synth.cancel() }
  }, [previewPlaying, currentPreview.index, scenes, characters])
  const timeLabel = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
  const start = async () => {
