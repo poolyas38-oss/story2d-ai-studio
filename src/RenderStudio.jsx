@@ -12,10 +12,12 @@ function loadReference(src, onLoad) {
 function rounded(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill()
 }
-function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape = 'closed') {
+function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape = 'closed', motion = 'idle') {
   const color = character?.color || (index ? '#b85f79' : '#477da8')
   const reference = character?.referenceImage ? referenceImages.get(character.referenceImage) : null
-  const bob = Math.sin(t * 2.4 + index) * 3
+  const speed = motion === 'run' ? 8 : motion === 'walk' ? 3.4 : motion === 'wave' ? 2.4 : 1.8
+  const swing = Math.sin(t * speed + index)
+  const bob = Math.sin(t * (motion === 'run' ? 8 : 2.4) + index) * (motion === 'run' ? 7 : motion === 'walk' ? 4 : 2)
   ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale)
   if (reference?.complete && reference.naturalWidth > 0) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(-66, -94, 132, 188, 13); ctx.clip()
@@ -35,7 +37,8 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   ctx.fillStyle = 'rgba(17,24,39,.24)'; ctx.beginPath(); ctx.ellipse(0, 91, 38, 8, 0, 0, Math.PI*2); ctx.fill()
   // Legs, shoes and natural stance
   ctx.lineCap='round'; ctx.strokeStyle=realistic?'#39465a':'#26334b'; ctx.lineWidth=realistic?13:10
-  ctx.beginPath(); ctx.moveTo(-13,48); ctx.lineTo(-17+Math.sin(t*2.2+index)*2,78); ctx.moveTo(13,48); ctx.lineTo(17-Math.sin(t*2.2+index)*2,78); ctx.stroke()
+  const stride = motion === 'run' ? 12 : motion === 'walk' ? 7 : 1.5
+  ctx.beginPath(); ctx.moveTo(-13,48); ctx.lineTo(-17+swing*stride,78); ctx.moveTo(13,48); ctx.lineTo(17-swing*stride,78); ctx.stroke()
   ctx.strokeStyle='#202638'; ctx.lineWidth=9
   ctx.beginPath(); ctx.moveTo(-17,79); ctx.lineTo(-28,82); ctx.moveTo(17,79); ctx.lineTo(28,82); ctx.stroke()
   // Neck and torso with soft fabric shading
@@ -45,7 +48,7 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   ctx.strokeStyle='rgba(255,255,255,.22)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-8,12); ctx.quadraticCurveTo(-2,25,-5,48); ctx.stroke()
   // Arms, hands and subtle sleeve seams
   ctx.strokeStyle=shade(shirt,-18); ctx.lineWidth=12; ctx.lineCap='round'
-  ctx.beginPath(); ctx.moveTo(-25,14); ctx.lineTo(-39,42+Math.sin(t*2+index)*2); ctx.moveTo(25,14); ctx.lineTo(39,42-Math.sin(t*2+index)*2); ctx.stroke()
+  ctx.beginPath(); ctx.moveTo(-25,14); ctx.lineTo(motion === 'wave' ? -39 : motion === 'point' ? -48 : -39+swing*(motion === 'run' ? 12 : motion === 'walk' ? 7 : 2), motion === 'wave' ? -25+Math.sin(t*5)*7 : motion === 'point' ? 5 : 42-swing*(motion === 'run' ? 10 : motion === 'walk' ? 6 : 2)); ctx.moveTo(25,14); ctx.lineTo(motion === 'wave' ? 39 : motion === 'point' ? 48 : 39-swing*(motion === 'run' ? 12 : motion === 'walk' ? 7 : 2), motion === 'wave' ? 42 : motion === 'point' ? 5 : 42+swing*(motion === 'run' ? 10 : motion === 'walk' ? 6 : 2)); ctx.stroke()
   ctx.strokeStyle=skin; ctx.lineWidth=9; ctx.beginPath(); ctx.moveTo(-39,42); ctx.lineTo(-40,53); ctx.moveTo(39,42); ctx.lineTo(40,53); ctx.stroke()
   // Ears and face with dimensional skin shading
   ctx.fillStyle=shade(skin,-12); ctx.beginPath(); ctx.ellipse(-25,-35,7,10,-.12,0,Math.PI*2); ctx.ellipse(25,-35,7,10,.12,0,Math.PI*2); ctx.fill()
@@ -124,7 +127,7 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
     const travel = Math.sin(sceneProgress * Math.PI) * width * .055
     const speaking = Boolean(activeLine?.text?.trim()) && visibleCharacters[i].id === activeSpeakerId
     const viseme = speaking ? dialogueViseme(activeLine.text, activeLine.progress, activeLine.duration) : 'closed'
-    drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i, style, viseme)
+    drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i, style, viseme, scene?.motion || 'idle')
   }
   ctx.fillStyle = 'rgba(15,17,30,.76)'; rounded(ctx, width * .055, height * .055, width * .89, height * .105, 18)
   ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(17, height * .034)}px Arial`; ctx.fillText(title || 'Cerita Animasi', width * .08, height * .123)
@@ -137,6 +140,7 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
   lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, width * .085, height * .835 + i * height * .043))
   ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = `600 ${Math.max(12, height * .018)}px Arial`
   ctx.fillText(`ADEGAN ${sceneIndex + 1}`, width * .84, height * .965)
+  if (scene?.transition !== 'cut' && sceneProgress < .12) { ctx.fillStyle = `rgba(0,0,0,${Math.max(0, 1 - sceneProgress / .12)})`; ctx.fillRect(0, 0, width, height) }
 }
 
 export default function RenderStudio({ scenes, characters, ratio, title, style, musicTrack, onMusicTrackChange, onMusicUpload }) {
