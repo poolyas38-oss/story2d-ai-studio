@@ -61,7 +61,7 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   // Eyes, brows, nose and mouth
   ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(-10,-37,5.5,4,0,0,Math.PI*2); ctx.ellipse(10,-37,5.5,4,0,0,Math.PI*2); ctx.fill()
   ctx.fillStyle='#302a29'; ctx.beginPath(); ctx.ellipse(-9,-37,2.2,3.1,0,0,Math.PI*2); ctx.ellipse(11,-37,2.2,3.1,0,0,Math.PI*2); ctx.fill()
-  ctx.strokeStyle=hair; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(-16,-45); ctx.lineTo(-5,-46); ctx.moveTo(5,-46); ctx.lineTo(16,-44); ctx.stroke()
+  ctx.strokeStyle=hair; ctx.lineWidth=2.4; ctx.beginPath(); const browTilt = character?.expression === 'angry' ? 5 : character?.expression === 'sad' ? -4 : 0; ctx.moveTo(-16,-45+browTilt); ctx.lineTo(-5,-46-browTilt*.35); ctx.moveTo(5,-46-browTilt*.35); ctx.lineTo(16,-44+browTilt); ctx.stroke()
   ctx.strokeStyle=shade(skin,-35); ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(1,-33); ctx.lineTo(-1,-25); ctx.lineTo(3,-24); ctx.stroke()
   // Five viseme shapes: A wide, I narrow, U pursed, E mid, O round.
   const mouth = { A: [-7, 5.2, 8.5], I: [-15, 2.1, 6.5], U: [-12, 4.0, 4.8], E: [-13, 3.1, 7.2], O: [-10, 5.1, 5.5] }[mouthShape]
@@ -75,7 +75,7 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
     ctx.strokeStyle = '#8b514d'; ctx.lineWidth = 1.2
     ctx.beginPath(); ctx.ellipse(0, mouth[0], mouth[2], mouth[1], 0, 0, Math.PI * 2); ctx.stroke()
   } else {
-    ctx.strokeStyle='#8b514d'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-6,-16); ctx.quadraticCurveTo(0,-12,7,-16); ctx.stroke()
+    ctx.strokeStyle='#8b514d'; ctx.lineWidth=2; ctx.beginPath(); if (character?.expression === 'surprised') { ctx.fillStyle='#6f3438'; ctx.ellipse(0,-14,4.5,6,0,0,Math.PI*2); ctx.fill() } else { ctx.moveTo(-7,-15); ctx.quadraticCurveTo(0,character?.expression === 'happy' ? -8 : character?.expression === 'sad' ? -19 : -13,7,-15); ctx.stroke() }
   }
   if (realistic) {
     ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=1
