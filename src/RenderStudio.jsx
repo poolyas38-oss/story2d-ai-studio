@@ -1,13 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Film, Play, Download, AlertCircle, CheckCircle2, LoaderCircle } from 'lucide-react'
 
+const referenceImages = new Map()
+function loadReference(src, onLoad) {
+  if (!src || referenceImages.has(src)) return
+  const image = new window.Image()
+  image.onload = onLoad
+  image.src = src
+  referenceImages.set(src, image)
+}
 function rounded(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill()
 }
 function drawCharacter(ctx, character, x, y, scale, t, index) {
   const color = character?.color || (index ? '#ff759e' : '#55a6ff')
+  const reference = character?.referenceImage ? referenceImages.get(character.referenceImage) : null
   const bob = Math.sin(t * 3 + index) * 7
   ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale)
+  if (reference?.complete && reference.naturalWidth > 0) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(-64, -88, 128, 176, 14); ctx.clip()
+    const ratio = Math.max(128 / reference.naturalWidth, 176 / reference.naturalHeight)
+    const rw = reference.naturalWidth * ratio, rh = reference.naturalHeight * ratio
+    ctx.drawImage(reference, -rw / 2, -88 + (176 - rh) / 2, rw, rh)
+    ctx.restore(); ctx.restore(); return
+  }
   ctx.fillStyle = '#20243a'; ctx.beginPath(); ctx.ellipse(0, 88, 34, 9, 0, 0, Math.PI * 2); ctx.fill()
   ctx.strokeStyle = '#26334b'; ctx.lineWidth = 9; ctx.lineCap = 'round'
   ctx.beginPath(); ctx.moveTo(-12, 55); ctx.lineTo(-17 + Math.sin(t * 5) * 5, 82); ctx.moveTo(12, 55); ctx.lineTo(17 - Math.sin(t * 5) * 5, 82); ctx.stroke()
@@ -52,6 +68,8 @@ export default function RenderStudio({ scenes, characters, ratio, title }) {
  const [progress, setProgress] = useState(0)
  const [message, setMessage] = useState('')
  const [format, setFormat] = useState('')
+ const [, setReferenceRevision] = useState(0)
+ useEffect(() => { characters.forEach(character => loadReference(character.referenceImage, () => setReferenceRevision(v => v + 1))) }, [characters])
  const total = scenes.reduce((sum, s) => sum + Math.max(1, Number(s.duration) || 5), 0)
  const dimensions = ratio === '9:16' ? [720, 1280] : ratio === '1:1' ? [900, 900] : [1280, 720]
  useEffect(() => {
