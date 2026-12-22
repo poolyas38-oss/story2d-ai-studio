@@ -20,8 +20,10 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   const stride = motion === 'run' ? 13 : motion === 'walk' ? 7 : 0
   const gait = Math.sin(cycle)
   const breath = Math.sin(t * 2.05 + phase * .7)
-  const sway = Math.sin(t * 0.9 + phase) * (motion === 'idle' ? 1.5 : 2.2)
-  const bob = motion === 'run' ? Math.abs(Math.sin(cycle * 1.0)) * 5 : motion === 'walk' ? Math.abs(gait) * 2.5 : breath * 1.1
+  const talkPulse = motion === 'talk' ? Math.sin(t * 4.4 + phase) : 0
+  const emotionLean = character?.expression === 'happy' ? -1.2 : character?.expression === 'sad' ? 1.8 : character?.expression === 'angry' ? -0.8 : 0
+  const sway = Math.sin(t * 0.9 + phase) * (motion === 'idle' ? 1.5 : 2.2) + emotionLean
+  const bob = motion === 'run' ? Math.abs(Math.sin(cycle * 1.0)) * 5 : motion === 'walk' ? Math.abs(gait) * 2.5 : breath * 1.1 + talkPulse * .65
   ctx.save(); ctx.translate(x + sway, y + bob); ctx.scale(scale, scale)
   if (reference?.complete && reference.naturalWidth > 0) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(-66, -94, 132, 188, 13); ctx.clip()
@@ -64,7 +66,7 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   // Arms pivot from the shoulders; elbows and hands follow a smooth gait.
   const wave = motion === 'wave'
   const point = motion === 'point'
-  const armSwing = motion === 'run' ? 13 : motion === 'walk' ? 8 : motion === 'talk' ? 3.2 : 1.6
+  const armSwing = motion === 'run' ? 13 : motion === 'walk' ? 8 : motion === 'talk' ? 3.2 + Math.abs(talkPulse) * 2.4 : motion === 'idle' ? 1.6 + Math.sin(t * .8 + phase) * .8 : 1.6
   const leftElbow = wave ? [-39,-17+Math.sin(t*5+phase)*5] : point ? [-45,5] : [-39+gait*armSwing,38-gait*armSwing*.42]
   const leftHand = wave ? [-37,-35+Math.sin(t*5+phase)*7] : point ? [-56,2] : [-40+gait*armSwing,53-gait*armSwing*.35]
   const rightElbow = wave ? [39,34] : point ? [45,5] : [39-gait*armSwing,38+gait*armSwing*.42]
@@ -74,7 +76,7 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   ctx.fillStyle=shade(skin,-3)
   for (const hand of [leftHand,rightHand]) { ctx.beginPath(); ctx.ellipse(hand[0],hand[1],5.2,6,0,0,Math.PI*2); ctx.fill() }
   // Head has its own gentle counter-motion, rather than rotating the whole body.
-  const headTilt = Math.sin(t*.72+phase)*.035 + (character?.expression === 'sad' ? .025 : 0)
+  const headTilt = Math.sin(t*.72+phase)*.035 + (character?.expression === 'sad' ? .025 : 0) + (motion === 'talk' ? Math.sin(t*4.4+phase)*.025 : 0) + (motion === 'wave' ? Math.sin(t*2.2+phase)*.018 : 0)
   ctx.save(); ctx.translate(0,-39); ctx.rotate(headTilt); ctx.translate(0,39)
   ctx.fillStyle=shade(skin,-12); ctx.beginPath(); ctx.ellipse(-25,-35,7,10,-.12,0,Math.PI*2); ctx.ellipse(25,-35,7,10,.12,0,Math.PI*2); ctx.fill()
   const face=ctx.createRadialGradient(-10,-53,4,0,-34,42); face.addColorStop(0,shade(skin,20)); face.addColorStop(.72,skin); face.addColorStop(1,shade(skin,-20))
@@ -83,9 +85,11 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   ctx.strokeStyle=shade(hair,24); ctx.lineWidth=2.2; ctx.lineCap='round'
   ctx.beginPath(); ctx.moveTo(-18,-60); ctx.quadraticCurveTo(-7,-72,2,-70); ctx.moveTo(1,-59); ctx.quadraticCurveTo(13,-69,20,-58); ctx.stroke()
   // Asynchronous blink with a short, soft close/open curve.
-  const blinkCycle = ((t + phase*.37) % 4.7 + 4.7) % 4.7
-  const blink = blinkCycle > 4.34 && blinkCycle < 4.56 ? Math.max(.08,Math.abs(blinkCycle-4.45)/.11) : 1
-  const eyeLook = Math.sin(t*.42+phase)*.8
+  const blinkCycle = ((t + phase*.37) % 5.1 + 5.1) % 5.1
+  const primaryBlink = blinkCycle > 4.72 && blinkCycle < 4.94 ? Math.max(.08,Math.abs(blinkCycle-4.83)/.11) : 1
+  const doubleBlink = blinkCycle > 4.98 && blinkCycle < 5.08 ? Math.max(.08,Math.abs(blinkCycle-5.03)/.025) : 1
+  const blink = Math.min(primaryBlink,doubleBlink)
+  const eyeLook = Math.sin(t*.42+phase)*.8 + (motion === 'talk' ? Math.sin(t*1.7+phase)*.55 : 0)
   const eyeY = character?.expression === 'surprised' ? -38 : -37
   ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(-10,eyeY,5.5,4.2*blink,0,0,Math.PI*2); ctx.ellipse(10,eyeY,5.5,4.2*blink,0,0,Math.PI*2); ctx.fill()
   ctx.fillStyle='#302a29'; ctx.beginPath(); ctx.ellipse(-9+eyeLook,eyeY,2.2,3.1*blink,0,0,Math.PI*2); ctx.ellipse(11+eyeLook,eyeY,2.2,3.1*blink,0,0,Math.PI*2); ctx.fill()
