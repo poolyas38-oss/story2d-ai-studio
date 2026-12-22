@@ -15,7 +15,7 @@ Versi 0.2.0: studio cerita, storyboard, pustaka karakter, dan renderer animasi v
 - Tampilan responsif untuk desktop dan ponsel.\n- Renderer animasi 2D vektor berbasis Canvas, dengan gerakan karakter sederhana, teks dialog, dan ekspor WebM atau MP4 jika didukung browser.
 
 ### Belum tersedia
-Generator gambar AI, animasi generatif AI, sinkronisasi cloud, dan integrasi penyedia AI masih belum tersedia. Renderer lokal menghasilkan animasi vektor sederhana, bukan ilustrasi AI atau gerakan sinematik.
+Generator gambar AI, animasi generatif AI, sinkronisasi cloud, dan integrasi penyedia AI masih belum tersedia. Renderer lokal menghasilkan animasi vektor sederhana tanpa AI generatif. Audio belum digabungkan ke video hasil ekspor; preview text-to-speech masih diputar terpisah melalui browser.
 
 ## Menjalankan secara lokal
 Memerlukan Node.js 20 atau lebih baru.
