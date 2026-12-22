@@ -73,3 +73,18 @@ button:focus-visible,label:focus-within{outline:2px solid #a79aff;outline-offset
 .render-quality-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.render-quality-controls label{display:grid;gap:6px;color:#aaa9bd;font-size:10px}.render-quality-controls select{width:100%;background:#111827;border:1px solid #344058;border-radius:8px;color:#eeeefa;padding:9px;font-size:11px}
 
 .scene-order-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.editor-actions{gap:10px;flex-wrap:wrap}.editor-actions>button{flex:0 0 auto}.scene-order-actions .secondary-button{padding:9px 11px}.secondary-button:disabled{opacity:.4;cursor:not-allowed}
+
+
+/* Render preflight checklist */
+.render-checklist{display:grid;gap:9px;margin:16px 0;padding:13px;border:1px solid #39445d;border-radius:11px;background:linear-gradient(145deg,#151d2d,#1b2033)}
+.render-checklist-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:7px;border-bottom:1px solid #303b52;color:#e8e9f5;font-size:11px}
+.render-checklist-head span{color:#a9a4d8;font-size:10px;font-variant-numeric:tabular-nums}
+.render-check{display:flex;align-items:flex-start;gap:9px;padding:7px 8px;border-radius:8px;background:#20283a}
+.render-check-icon{display:flex;flex:0 0 auto;margin-top:1px;color:#75d6a3}
+.render-check.warning .render-check-icon{color:#f2c36d}
+.render-check.error .render-check-icon{color:#ff8797}
+.render-check-copy{display:grid;gap:3px;min-width:0}
+.render-check-copy b{color:#e6e8f3;font-size:10px}
+.render-check-copy small{color:#a7b1c5;font-size:10px;line-height:1.5}
+.render-check.ok{background:#1d302f}
+@media(max-width:650px){.render-checklist{padding:11px}.render-check-copy small{font-size:9px}}
