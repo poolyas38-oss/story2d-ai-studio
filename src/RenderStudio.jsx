@@ -139,7 +139,7 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
   ctx.fillText(`ADEGAN ${sceneIndex + 1}`, width * .84, height * .965)
 }
 
-export default function RenderStudio({ scenes, characters, ratio, title, style }) {
+export default function RenderStudio({ scenes, characters, ratio, title, style, musicTrack, onMusicTrackChange, onMusicUpload }) {
  const canvasRef = useRef(null)
  const [status, setStatus] = useState('idle')
  const [progress, setProgress] = useState(0)
@@ -152,6 +152,8 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
  const previewCanvasRef = canvasRef
  useEffect(() => { [...characters.map(character => character.referenceImage), ...scenes.map(scene => scene.backgroundImage)].filter(Boolean).forEach(src => loadReference(src, () => setReferenceRevision(v => v + 1))) }, [characters, scenes])
  const total = scenes.reduce((sum, s) => sum + Math.max(1, Number(s.duration) || 5), 0)
+ const dialogueLineCount = scenes.reduce((count, scene) => count + dialogueSchedule(scene).length, 0)
+ const dialogueAudioCount = scenes.reduce((count, scene) => count + dialogueSchedule(scene).filter(line => line.audioData).length, 0)
  const dimensions = ratio === '9:16' ? [720, 1280] : ratio === '1:1' ? [900, 900] : [1280, 720]
  const sceneAtTime = (time) => { let cursor = 0; for (let i = 0; i < scenes.length; i++) { const duration = Math.max(1, Number(scenes[i].duration) || 5); if (time < cursor + duration || i === scenes.length - 1) return { scene: scenes[i], index: i, progress: Math.max(0, Math.min(1, (time - cursor) / duration)) }; cursor += duration } return { scene: scenes[0], index: 0, progress: 0 } }
  useEffect(() => { setPreviewPlaying(false); setPreviewTime(0); setPreviewReviewed(false) }, [scenes, characters, ratio, title, style])
@@ -226,6 +228,15 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
   })
   return () => { cancelled = true; timers.forEach(timer => window.clearTimeout(timer)); audioElements.forEach(audio => { audio.pause(); audio.src = '' }); synth?.cancel() }
  }, [previewPlaying, currentPreview.index, scenes, characters])
+ useEffect(() => {
+  if (!previewPlaying || !musicTrack?.audioData) return
+  const music = new Audio(musicTrack.audioData)
+  music.loop = true
+  music.preload = 'auto'
+  music.currentTime = Math.max(0, previewTime)
+  music.play().catch(() => setMessage('Musik latar tidak dapat diputar di browser ini.'))
+  return () => { music.pause(); music.src = '' }
+ }, [previewPlaying, currentPreview.index, musicTrack])
  const timeLabel = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
  const start = async () => {
   if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return }
@@ -235,7 +246,8 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
   if (!mime) { setMessage('Browser tidak menyediakan format video yang didukung.'); return }
   const audioItems = []
   let sceneOffset = 0
-  scenes.forEach(scene => { dialogueSchedule(scene).forEach(line => { if (line.audioData) audioItems.push({ ...line, at: sceneOffset + line.start }) }); sceneOffset += Math.max(1, Number(scene.duration) || 5) })
+  scenes.forEach(scene => { dialogueSchedule(scene).forEach(line => { if (line.audioData) audioItems.push({ ...line, at: sceneOffset + line.start, loop: false }) }); sceneOffset += Math.max(1, Number(scene.duration) || 5) })
+  if (musicTrack?.audioData) audioItems.push({ audioData: musicTrack.audioData, at: 0, loop: true, isMusic: true })
   const missingAudio = scenes.reduce((count, scene) => count + dialogueSchedule(scene).filter(line => !line.audioData).length, 0)
   const AudioContextClass = window.AudioContext || window.webkitAudioContext
   if (audioItems.length && !AudioContextClass) { setMessage('Browser tidak mendukung pencampuran audio. Gunakan Chrome atau Edge versi terbaru.'); return }
@@ -274,6 +286,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
    for (const item of audioItems) {
     const audio = new Audio(item.audioData)
     audio.preload = 'auto'
+    audio.loop = Boolean(item.loop)
     const source = audioContext.createMediaElementSource(audio)
     source.connect(destination)
     audioElements.push(audio)
@@ -311,8 +324,8 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
  return <div className="render-page">
   <div className="render-intro"><div><div className="eyebrow">ANIMATION RENDERER</div><h2>Produksi video animasi</h2><p>Render adegan storyboard menjadi video animasi 2D sederhana langsung di browser.</p></div><div className="render-mark"><Film size={30}/></div></div>
   <div className="render-grid"><section className="panel render-preview"><div className="panel-head"><h2>Pratinjau kanvas</h2><span className="muted">{dimensions[0]} × {dimensions[1]} · {ratio}</span></div><canvas ref={canvasRef} className="render-canvas"/><div className="render-meta"><span>{scenes.length} adegan</span><span>{total} detik</span><span>{characters.length} karakter</span></div><div className="preview-player-controls"><div className="preview-player-actions"><button className="primary-button" onClick={startPreview} disabled={!scenes.length || previewPlaying}><Play size={16}/> {previewTime > 0 && previewTime < total ? 'Lanjutkan Preview' : 'Putar Preview'}</button><button className="secondary-button" onClick={()=>{setPreviewPlaying(false);setPreviewTime(0);setPreviewReviewed(false)}} disabled={!scenes.length}>Ulangi</button><button className="secondary-button" onClick={()=>setPreviewPlaying(false)} disabled={!previewPlaying}>Jeda</button><span className="muted">Adegan {scenes.length ? currentPreview.index + 1 : 0}/{scenes.length}</span></div><input className="preview-timeline" aria-label="Posisi pratinjau video" type="range" min="0" max={Math.max(1,total)} step="0.1" value={Math.min(previewTime,total)} onChange={e=>{setPreviewPlaying(false);setPreviewTime(Number(e.target.value));setPreviewReviewed(false)}} disabled={!scenes.length}/><div className="preview-time-labels"><span>{timeLabel(previewTime)}</span><span>{timeLabel(total)}</span></div><small className="muted">{previewReviewed ? 'Preview selesai. Proyek siap dirender.' : 'Tinjau seluruh adegan sebelum mengekspor video.'}</small></div></section>
-   <section className="panel render-controls"><div className="render-icon"><Film size={24}/></div><h3>Ekspor animasi</h3><p>Setelah seluruh adegan selesai ditinjau melalui Preview, Anda dapat merender video final.</p><div className="render-spec"><div><span>Format</span><b>MP4 jika didukung, selain itu WebM</b></div><div><span>Frame rate</span><b>30 FPS</b></div><div><span>Rasio</span><b>{ratio}</b></div><div><span>Durasi</span><b>{total} detik</b></div></div>
-    <button className="primary-button render-button" disabled={status==='recording'||!scenes.length||!previewReviewed} onClick={start}>{status==='recording'?<><LoaderCircle className="spin" size={17}/> Merender {progress}%</>:<><Play size={17}/> Render & Unduh Video</>}</button>
+   <section className="panel render-controls"><div className="render-icon"><Film size={24}/></div><h3>Ekspor animasi</h3><p>Setelah seluruh adegan selesai ditinjau melalui Preview, Anda dapat merender video final.</p><div className="render-spec"><div><span>Format</span><b>MP4 jika didukung, selain itu WebM</b></div><div><span>Frame rate</span><b>30 FPS</b></div><div><span>Rasio</span><b>{ratio}</b></div><div><span>Durasi</span><b>{total} detik</b></div><div><span>Audio dialog</span><b>{dialogueAudioCount}/{dialogueLineCount} baris</b></div><div><span>Musik latar</span><b>{musicTrack?.audioName || "Belum dipilih"}</b></div></div>
+    <div className="music-track-tools"><label className="reference-upload"><Film size={14}/>{musicTrack?.audioName ? "Ganti musik latar" : "Tambah musik latar"}<input type="file" accept="audio/*" onChange={e=>{onMusicUpload?.(e.target.files?.[0]);e.target.value=""}}/></label>{musicTrack?.audioName && <button className="remove-reference" onClick={()=>onMusicTrackChange?.(null)}>Hapus musik</button>}<small className="render-note">Audio dialog yang diunggah dan musik latar akan dicampur ke video. Dialog tanpa berkas audio hanya terdengar sebagai TTS di preview.</small></div><button className="primary-button render-button" disabled={status==='recording'||!scenes.length||!previewReviewed} onClick={start}>{status==='recording'?<><LoaderCircle className="spin" size={17}/> Merender {progress}%</>:<><Play size={17}/> Render & Unduh Video</>}</button>
     {!previewReviewed && <small className="render-note">Tombol render akan aktif setelah Anda memutar preview sampai selesai. Jika mengubah adegan, preview perlu ditinjau ulang.</small>}{status==='recording'&&<div className="progress-track"><i style={{width:progress+'%'}}/></div>}
     {message&&<div className={status==='error'?'render-message error':'render-message'}>{status==='done'?<CheckCircle2 size={17}/>:status==='error'?<AlertCircle size={17}/>:<Film size={17}/>}<span>{message}</span></div>}
     <small className="render-note">Catatan: ini adalah renderer animasi 2D berbasis bentuk vektor. Belum menggunakan AI generatif untuk membuat ilustrasi atau gerakan sinematik.</small>
