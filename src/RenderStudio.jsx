@@ -220,9 +220,12 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
      const audio = new Audio(line.audioData)
      audioElements.push(audio)
      audio.preload = 'auto'
-     audio.onloadedmetadata = () => { if (skipped > 0 && Number.isFinite(audio.duration)) audio.currentTime = Math.min(skipped, Math.max(0, audio.duration - 0.05)) }
-     audio.play().catch(() => { if (!cancelled) setMessage('Audio dialog tidak dapat diputar. Periksa format file.') })
-     const stopTimer = window.setTimeout(() => audio.pause(), Math.max(0, (line.duration - skipped) * 1000))
+     let stopped = false
+     let playRequested = true
+     const playAudio = () => { if (!playRequested || stopped || audio.readyState < 2 || skipped >= line.duration) return; audio.currentTime = skipped; audio.play().catch(() => { if (!cancelled) setMessage('Audio dialog tidak dapat diputar. Periksa format file.') }) }
+     audio.addEventListener('canplay', playAudio)
+     playAudio()
+     const stopTimer = window.setTimeout(() => { stopped = true; audio.pause() }, Math.max(0, (line.duration - skipped) * 1000))
      timers.push(stopTimer)
      return
     }
