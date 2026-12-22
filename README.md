@@ -1,25 +1,35 @@
 # Story2D AI Studio
 
-Aplikasi web untuk menyusun naskah menjadi storyboard animasi 2D.
+Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi 2D lokal.
 
-## Status
-Versi 0.5.0: studio cerita, storyboard per adegan, pustaka karakter, renderer animasi, pemulihan proyek JSON, dan dukungan PWA.
+## Status versi 0.8.0
 
-### Fitur yang tersedia
-- Editor judul dan naskah cerita.
-- Pemecahan naskah menjadi adegan storyboard.
-- Perpustakaan karakter dengan unggah gambar referensi JPG, PNG, atau WebP (maksimal 8 MB; gambar dioptimalkan untuk penyimpanan lokal).
-- Gambar referensi karakter yang sama digunakan kembali saat karakter dirender.
-- Pengeditan deskripsi, dialog, dan durasi adegan.
-- Preview suara dialog menggunakan fitur text-to-speech browser (jika didukung).
-- Penyimpanan otomatis di browser dan ekspor cadangan proyek JSON.
-- Tampilan responsif untuk desktop dan ponsel.
-- Renderer animasi 2D vektor berbasis Canvas, dengan gerakan karakter sederhana, teks dialog, dan ekspor WebM atau MP4 jika didukung browser.
+### Fitur
+- Editor naskah dan pemecahan otomatis menjadi adegan.
+- Deteksi format dialog bernama seperti `Budi: Halo!` jika nama cocok dengan karakter.
+- Pustaka karakter dengan kategori suara, bahasa, variasi voice browser, pitch, dan kecepatan.
+- Ekspresi wajah karakter vektor: netral, senang, sedih, marah, dan terkejut.
+- Gerakan per adegan: diam, berjalan, berlari, melambaikan tangan, menunjuk, dan berbicara.
+- Transisi fade masuk atau cut.
+- Dialog multi-pembicara dengan durasi dialog yang dapat diatur.
+- Unggah audio per baris dialog, efek suara per adegan, dan musik latar dengan pengaturan volume.
+- Preview visual dan audio sebelum ekspor.
+- Ekspor video WebM atau MP4 jika didukung browser, dengan opsi HD 720p / Full HD 1080p dan 24 / 30 / 60 FPS.
+- Audio yang diunggah dicampur ke stream video melalui Web Audio API dan MediaRecorder.
+- Banyak proyek dengan autosave IndexedDB, daftar proyek, buka proyek, dan hapus proyek.
+- Impor dan ekspor cadangan JSON, PWA, serta wrapper Android Capacitor.
 
-### Belum tersedia
-Generator gambar AI, animasi generatif AI, sinkronisasi cloud, dan integrasi penyedia AI masih belum tersedia. Renderer lokal menghasilkan animasi vektor sederhana dan dapat menampilkan gambar referensi karakter, tetapi belum membuat pose atau gerakan baru dari AI generatif. Audio belum digabungkan ke video hasil ekspor; preview text-to-speech masih diputar terpisah melalui browser.
+### Batasan penting
+- Text-to-speech browser dapat dipakai untuk preview, tetapi suara TTS browser tidak otomatis masuk ke video ekspor. Agar dialog terdengar pada video final, unggah berkas audio pada setiap baris dialog.
+- Audio yang diunggah, musik, dan efek suara memerlukan dukungan Web Audio API dan MediaRecorder pada browser.
+- Sinkronisasi mulut A/I/U/E/O masih perkiraan berdasarkan teks dan jadwal dialog; belum berupa analisis fonem dari waveform.
+- Gambar referensi karakter ditampilkan sebagai gambar, bukan rig karakter yang dapat dianimasikan per sendi.
+- Gerakan karakter vektor merupakan animasi prosedural sederhana, bukan animasi AI generatif.
+- Generator gambar AI, generator video AI, sinkronisasi cloud, dan layanan TTS server belum diintegrasikan.
+- Hasil build Android perlu diuji pada perangkat Android nyata sebelum dianggap siap rilis.
 
 ## Menjalankan secara lokal
+
 Memerlukan Node.js 20 atau lebih baru.
 
 ```bash
@@ -27,26 +37,10 @@ npm install
 npm run dev
 ```
 
-## Build
+## Build web
+
 ```bash
 npm run build
 ```
 
-Jangan pernah menyimpan API key di frontend atau repository publik.
-
-
-## Versi 0.4.0
-- Pilih karakter yang tampil pada setiap adegan.
-- Unggah gambar latar khusus untuk setiap adegan (JPG, PNG, WebP; maksimal 8 MB sebelum kompresi).
-- Gambar latar dan karakter digunakan oleh pratinjau serta renderer video lokal.
-- Gambar disimpan di penyimpanan browser perangkat ini; ekspor proyek JSON untuk cadangan. Renderer tetap berupa animasi 2D sederhana, bukan generator video AI.
-
-
-## Versi 0.5.0
-- Aplikasi mendukung instalasi sebagai Progressive Web App (PWA) pada browser yang kompatibel dan situs HTTPS.
-- Service worker menyediakan cache dasar agar kerangka aplikasi dapat dibuka kembali saat offline; fitur tertentu tetap memerlukan browser/API yang sesuai.
-- Impor/pemulihan cadangan proyek JSON (maksimal 25 MB).
-- Pengaturan gaya dan rasio video ikut tersimpan otomatis.
-
-## Memasang di Android
-Buka alamat aplikasi yang sudah di-host melalui Chrome Android, pilih menu browser, lalu pilih **Tambahkan ke layar utama** atau **Install app** jika tersedia. Build GitHub Actions menghasilkan berkas web; ini bukan APK Android native.
+Jangan menyimpan API key di frontend atau repository publik.
