@@ -68,7 +68,7 @@ export default function RenderStudio({ scenes, characters, ratio, title }) {
  const [progress, setProgress] = useState(0)
  const [message, setMessage] = useState('')
  const [format, setFormat] = useState('')
- const [, setReferenceRevision] = useState(0)
+ const [referenceRevision, setReferenceRevision] = useState(0)
  useEffect(() => { characters.forEach(character => loadReference(character.referenceImage, () => setReferenceRevision(v => v + 1))) }, [characters])
  const total = scenes.reduce((sum, s) => sum + Math.max(1, Number(s.duration) || 5), 0)
  const dimensions = ratio === '9:16' ? [720, 1280] : ratio === '1:1' ? [900, 900] : [1280, 720]
@@ -78,7 +78,7 @@ export default function RenderStudio({ scenes, characters, ratio, title }) {
   canvas.width = dimensions[0]; canvas.height = dimensions[1]
   const ctx = canvas.getContext('2d')
   drawFrame(ctx, canvas.width, canvas.height, scenes[0], characters, 0, 0, 0, title)
- }, [ratio, scenes, characters, title])
+ }, [ratio, scenes, characters, title, referenceRevision])
  const start = async () => {
   if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return }
   const canvas = canvasRef.current
