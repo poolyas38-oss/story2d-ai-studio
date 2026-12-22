@@ -39,15 +39,19 @@ function drawCharacter(ctx, character, x, y, scale, t, index) {
 function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, sceneProgress, title) {
   const g = ctx.createLinearGradient(0, 0, 0, height); g.addColorStop(0, '#77a9d5'); g.addColorStop(.66, '#d2e1d8'); g.addColorStop(1, '#f7d6a7')
   ctx.fillStyle = g; ctx.fillRect(0, 0, width, height)
+  const background = scene?.backgroundImage ? referenceImages.get(scene.backgroundImage) : null
+  if (background?.complete && background.naturalWidth > 0) { const scale = Math.max(width / background.naturalWidth, height / background.naturalHeight); const bw = background.naturalWidth * scale, bh = background.naturalHeight * scale; ctx.drawImage(background, (width - bw) / 2, (height - bh) / 2, bw, bh) }
   ctx.fillStyle = '#ffe8a7'; ctx.beginPath(); ctx.arc(width * .82, height * .2, height * .075, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = '#8bb48b'; ctx.beginPath(); ctx.ellipse(width * .18, height * .91, width * .55, height * .31, 0, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = '#5f9877'; ctx.beginPath(); ctx.ellipse(width * .88, height * .97, width * .6, height * .32, 0, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = '#f3c98f'; ctx.fillRect(0, height * .82, width, height * .18)
-  const count = Math.min(Math.max(characters.length, 1), 3)
+  const sceneCharacters = scene?.selectedCharacterIds ? characters.filter(c => scene.selectedCharacterIds.includes(c.id)) : characters
+  const visibleCharacters = sceneCharacters.slice(0, 3)
+  const count = visibleCharacters.length
   for (let i = 0; i < count; i++) {
-    const spread = width * (.34 + i * .17)
+    const spread = width * (count === 1 ? .5 : .28 + i * .22)
     const travel = Math.sin(sceneProgress * Math.PI) * width * .055
-    drawCharacter(ctx, characters[i] || { name: 'Tokoh', color: i ? '#ff759e' : '#55a6ff' }, spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i)
+    drawCharacter(ctx, visibleCharacters[i], spread + (i % 2 ? -travel : travel), height * .61, height / 720, t, i)
   }
   ctx.fillStyle = 'rgba(15,17,30,.76)'; rounded(ctx, width * .055, height * .055, width * .89, height * .105, 18)
   ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(17, height * .034)}px Arial`; ctx.fillText(title || 'Cerita Animasi', width * .08, height * .123)
@@ -69,7 +73,7 @@ export default function RenderStudio({ scenes, characters, ratio, title }) {
  const [message, setMessage] = useState('')
  const [format, setFormat] = useState('')
  const [referenceRevision, setReferenceRevision] = useState(0)
- useEffect(() => { characters.forEach(character => loadReference(character.referenceImage, () => setReferenceRevision(v => v + 1))) }, [characters])
+ useEffect(() => { [...characters.map(character => character.referenceImage), ...scenes.map(scene => scene.backgroundImage)].filter(Boolean).forEach(src => loadReference(src, () => setReferenceRevision(v => v + 1))) }, [characters, scenes])
  const total = scenes.reduce((sum, s) => sum + Math.max(1, Number(s.duration) || 5), 0)
  const dimensions = ratio === '9:16' ? [720, 1280] : ratio === '1:1' ? [900, 900] : [1280, 720]
  useEffect(() => {
