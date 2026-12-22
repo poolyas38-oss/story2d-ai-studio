@@ -168,6 +168,37 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
  }, [previewPlaying, total, scenes, characters, title, style])
  const startPreview = () => { if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return } if (previewTime >= total) setPreviewTime(0); setPreviewReviewed(false); setPreviewPlaying(true) }
  const currentPreview = sceneAtTime(previewTime)
+ // Play the active scene's dialogue during preview using the selected speaker's browser TTS voice.
+ useEffect(() => {
+  if (!('speechSynthesis' in window)) return
+  const synth = window.speechSynthesis
+  synth.cancel()
+  if (!previewPlaying) return () => synth.cancel()
+  const scene = currentPreview.scene
+  const dialogue = scene?.dialogue?.trim()
+  if (!dialogue) return () => synth.cancel()
+  const speaker = characters.find(c => c.id === scene.speakerCharacterId) || characters.find(c => (scene.selectedCharacterIds || []).includes(c.id)) || characters[0]
+  if (!speaker) return () => synth.cancel()
+  const lang = speaker.voiceLang || 'id'
+  const aliases = { no: ['no','nb','nn'], fil: ['fil','tl'] }
+  const accepted = [lang, ...(aliases[lang] || [])]
+  const available = synth.getVoices()
+  const matching = available.filter(v => accepted.includes((v.lang || '').toLowerCase().split('-')[0]))
+  const voice = speaker.voiceURI
+   ? matching.find(v => v.voiceURI === speaker.voiceURI)
+   : matching.find(v => (v.lang || '').toLowerCase() === (speaker.voice || '').toLowerCase()) || matching[0]
+  if (!voice) {
+   setMessage('Tidak ada suara ' + lang + ' pada perangkat ini. Preview visual tetap berjalan tanpa dialog suara.')
+   return () => synth.cancel()
+  }
+  const utterance = new SpeechSynthesisUtterance(dialogue)
+  utterance.voice = voice
+  utterance.lang = voice.lang
+  utterance.pitch = Math.min(2, Math.max(0.5, Number(speaker.voicePitch ?? 1)))
+  utterance.rate = Math.min(2, Math.max(0.5, Number(speaker.voiceRate ?? 1)))
+  synth.speak(utterance)
+  return () => synth.cancel()
+ }, [previewPlaying, currentPreview.index, scenes, characters])
  const timeLabel = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
  const start = async () => {
   if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return }
