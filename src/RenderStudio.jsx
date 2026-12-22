@@ -86,13 +86,24 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   ctx.restore()
 }
 function dialogueViseme(dialogue, progress, duration) {
-  const vowels = (dialogue || '').toLocaleUpperCase().match(/[AIUEO]/g) || []
-  if (!vowels.length) return 'closed'
-  const elapsed = Math.max(0, progress) * Math.max(1, duration || 5)
-  const beat = 0.16
-  const phase = elapsed % (vowels.length * beat + 0.12)
-  if (phase >= vowels.length * beat) return 'closed'
-  return vowels[Math.min(vowels.length - 1, Math.floor(phase / beat))]
+  const source = Array.from(String(dialogue || '').normalize('NFC').toLocaleUpperCase())
+  if (!source.length) return 'closed'
+  const vowels = new Set(['A', 'I', 'U', 'E', 'O'])
+  const events = source.map(char => {
+    if (vowels.has(char)) return { shape: char, weight: char === 'A' || char === 'O' ? 1.15 : 0.9 }
+    if (/[.!?,;:…]/.test(char)) return { shape: 'closed', weight: 2.1 }
+    if (/\s/.test(char)) return { shape: 'closed', weight: 0.7 }
+    return { shape: 'closed', weight: 0.48 }
+  })
+  const totalWeight = events.reduce((sum, event) => sum + event.weight, 0)
+  const elapsed = Math.min(0.999999, Math.max(0, Number(progress) || 0)) * Math.max(1, Number(duration) || 5)
+  let cursor = 0
+  const position = elapsed / Math.max(1, Number(duration) || 5) * totalWeight
+  for (const event of events) {
+    cursor += event.weight
+    if (position < cursor) return event.shape
+  }
+  return 'closed'
 }
 function dialogueSchedule(scene) {
  const lines = (scene?.dialogueLines?.length ? scene.dialogueLines : [{ speakerCharacterId: scene?.speakerCharacterId, text: scene?.dialogue || '' }]).filter(line => line.text?.trim())
@@ -107,7 +118,8 @@ function activeDialogue(scene, sceneProgress) {
  const schedule = dialogueSchedule(scene)
  if (!schedule.length) return null
  const elapsed = Math.min(0.999999, Math.max(0, sceneProgress)) * Math.max(1, Number(scene?.duration) || 5)
- const line = schedule.find(item => elapsed < item.start + item.duration) || schedule[schedule.length - 1]
+ const line = schedule.find(item => elapsed >= item.start && elapsed < item.start + item.duration)
+ if (!line) return null
  return { ...line, progress: Math.min(1, Math.max(0, (elapsed - line.start) / line.duration)) }
 }
 function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, sceneProgress, title, style) {
