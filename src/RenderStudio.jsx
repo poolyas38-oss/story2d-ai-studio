@@ -167,7 +167,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
  const baseSize = resolution === '1080p' ? 1080 : 720
  const dimensions = ratio === '9:16' ? [baseSize, Math.round(baseSize * 16 / 9)] : ratio === '1:1' ? [baseSize, baseSize] : [Math.round(baseSize * 16 / 9), baseSize]
  const sceneAtTime = (time) => { let cursor = 0; for (let i = 0; i < scenes.length; i++) { const duration = Math.max(1, Number(scenes[i].duration) || 5); if (time < cursor + duration || i === scenes.length - 1) return { scene: scenes[i], index: i, progress: Math.max(0, Math.min(1, (time - cursor) / duration)) }; cursor += duration } return { scene: scenes[0], index: 0, progress: 0 } }
- useEffect(() => { setPreviewPlaying(false); setPreviewTime(0); setPreviewReviewed(false) }, [scenes, characters, ratio, title, style])
+ useEffect(() => { setPreviewPlaying(false); setPreviewTime(0); setPreviewReviewed(false) }, [scenes, characters, ratio, title, style, musicTrack])
  useEffect(() => {
   const canvas = canvasRef.current
   if (!canvas) return
@@ -354,7 +354,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   audioElements.forEach(audio => { audio.pause(); audio.src = '' })
   stream.getTracks().forEach(track => track.stop())
   await audioContext?.close?.()
-  if (cancelRef.current) { setStatus('idle'); setMessage('Render dibatalkan.'); return }
+  if (cancelRef.current) { setProgress(0); setStatus('idle'); setMessage('Render dibatalkan.'); return }
   if (!ok || !chunks.length) { setStatus('error'); setMessage('Proses render tidak berhasil. Coba browser lain atau kurangi durasi video.'); return }
   const blob = new Blob(chunks, { type: mime })
   const url = URL.createObjectURL(blob); const a = document.createElement('a')
