@@ -12,7 +12,7 @@ Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi
 - Gerakan per adegan: diam, berjalan, berlari, melambaikan tangan, menunjuk, dan berbicara.
 - Transisi fade masuk atau cut.
 - Dialog multi-pembicara dengan durasi dialog yang dapat diatur.
-- Unggah audio per baris dialog, efek suara per adegan, dan musik latar dengan pengaturan volume.
+- Rekam suara langsung dari mikrofon atau unggah audio per baris dialog; tambahkan efek suara per adegan dan musik latar dengan pengaturan volume.
 - Preview visual dan audio sebelum ekspor.
 - Ekspor video WebM atau MP4 jika didukung browser, dengan opsi HD 720p / Full HD 1080p dan 24 / 30 / 60 FPS.
 - Audio yang diunggah dicampur ke stream video melalui Web Audio API dan MediaRecorder.
