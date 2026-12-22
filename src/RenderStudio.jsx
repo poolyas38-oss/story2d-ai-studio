@@ -184,7 +184,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
  }, [previewPlaying, total, scenes, characters, title, style])
  const startPreview = () => { if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return } if (previewTime >= total) setPreviewTime(0); setPreviewReviewed(false); setPreviewPlaying(true) }
  const currentPreview = sceneAtTime(previewTime)
- // Preview prefers uploaded dialogue audio; browser TTS is a fallback for lines without audio.
+ // Preview schedules each dialogue line on the scene timeline.
  useEffect(() => {
   const synth = 'speechSynthesis' in window ? window.speechSynthesis : null
   synth?.cancel()
@@ -192,37 +192,39 @@ export default function RenderStudio({ scenes, characters, ratio, title, style }
   const lines = dialogueSchedule(currentPreview.scene)
   if (!lines.length) return () => synth?.cancel()
   const aliases = { no: ['no','nb','nn'], fil: ['fil','tl'] }
+  const timers = []
+  const audioElements = []
   let cancelled = false
-  let activeAudio = null
-  let timer = null
-  const playLine = index => {
-   if (cancelled || index >= lines.length) return
-   const line = lines[index]
-   if (line.audioData) {
-    activeAudio = new Audio(line.audioData)
-    activeAudio.onended = () => playLine(index + 1)
-    activeAudio.onerror = () => { setMessage('Audio dialog tidak dapat diputar. Periksa format file.'); playLine(index + 1) }
-    activeAudio.play().catch(() => { if (!cancelled) setMessage('Browser menolak pemutaran audio. Tekan Putar Preview kembali.') })
-    return
-   }
-   const speaker = characters.find(c => c.id === line.speakerCharacterId) || characters[0]
-   if (!speaker || !synth) { playLine(index + 1); return }
-   const lang = speaker.voiceLang || 'id'
-   const accepted = [lang, ...(aliases[lang] || [])]
-   const matching = synth.getVoices().filter(v => accepted.includes((v.lang || '').toLowerCase().split('-')[0]))
-   const voice = speaker.voiceURI ? matching.find(v => v.voiceURI === speaker.voiceURI) : matching.find(v => (v.lang || '').toLowerCase() === (speaker.voice || '').toLowerCase()) || matching[0]
-   if (!voice) { setMessage('Suara untuk salah satu pembicara tidak tersedia pada perangkat.'); playLine(index + 1); return }
-   const utterance = new SpeechSynthesisUtterance(line.text)
-   utterance.voice = voice; utterance.lang = voice.lang
-   utterance.pitch = Math.min(2, Math.max(0.5, Number(speaker.voicePitch ?? 1)))
-   utterance.rate = Math.min(2, Math.max(0.5, Number(speaker.voiceRate ?? 1)))
-   utterance.onend = () => playLine(index + 1)
-   utterance.onerror = () => playLine(index + 1)
-   synth.speak(utterance)
-  }
-  const currentLine = lines.findIndex(line => previewTime < line.start + line.duration)
-  timer = window.setTimeout(() => playLine(Math.max(0, currentLine)), 0)
-  return () => { cancelled = true; window.clearTimeout(timer); activeAudio?.pause(); if (activeAudio) activeAudio.src = ''; synth?.cancel() }
+  const sceneElapsed = currentPreview.progress * Math.max(1, Number(currentPreview.scene?.duration) || 5)
+  lines.forEach(line => {
+   const delay = Math.max(0, (line.start - sceneElapsed) * 1000)
+   const skipped = Math.max(0, sceneElapsed - line.start)
+   const timer = window.setTimeout(() => {
+    if (cancelled) return
+    if (line.audioData) {
+     const audio = new Audio(line.audioData)
+     audioElements.push(audio)
+     audio.preload = 'auto'
+     audio.onloadedmetadata = () => { if (skipped > 0 && Number.isFinite(audio.duration)) audio.currentTime = Math.min(skipped, Math.max(0, audio.duration - 0.05)) }
+     audio.play().catch(() => { if (!cancelled) setMessage('Audio dialog tidak dapat diputar. Periksa format file.') })
+     return
+    }
+    const speaker = characters.find(c => c.id === line.speakerCharacterId) || characters[0]
+    if (!speaker || !synth) return
+    const lang = speaker.voiceLang || 'id'
+    const accepted = [lang, ...(aliases[lang] || [])]
+    const matching = synth.getVoices().filter(v => accepted.includes((v.lang || '').toLowerCase().split('-')[0]))
+    const voice = speaker.voiceURI ? matching.find(v => v.voiceURI === speaker.voiceURI) : matching.find(v => (v.lang || '').toLowerCase() === (speaker.voice || '').toLowerCase()) || matching[0]
+    if (!voice) { setMessage('Suara untuk salah satu pembicara tidak tersedia pada perangkat.'); return }
+    const utterance = new SpeechSynthesisUtterance(line.text)
+    utterance.voice = voice; utterance.lang = voice.lang
+    utterance.pitch = Math.min(2, Math.max(0.5, Number(speaker.voicePitch ?? 1)))
+    utterance.rate = Math.min(2, Math.max(0.5, Number(speaker.voiceRate ?? 1)))
+    synth.speak(utterance)
+   }, delay)
+   timers.push(timer)
+  })
+  return () => { cancelled = true; timers.forEach(timer => window.clearTimeout(timer)); audioElements.forEach(audio => { audio.pause(); audio.src = '' }); synth?.cancel() }
  }, [previewPlaying, currentPreview.index, scenes, characters])
  const timeLabel = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`
  const start = async () => {
