@@ -2,7 +2,7 @@
 
 Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi 2D lokal.
 
-## Status versi 0.8.2
+## Status versi 0.8.3
 
 ### Fitur
 - Editor naskah dan pemecahan otomatis menjadi adegan.
@@ -15,6 +15,7 @@ Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi
 - Dialog multi-pembicara dengan durasi dialog yang dapat diatur.
 - Rekam suara langsung dari mikrofon atau unggah audio per baris dialog; tambahkan efek suara per adegan dan musik latar dengan pengaturan volume.
 - Preview visual dan audio sebelum ekspor.
+- Checklist pemeriksaan sebelum render untuk storyboard, karakter, deskripsi adegan, dan kelengkapan audio dialog.
 - Ekspor video WebM atau MP4 jika didukung browser, dengan opsi HD 720p / Full HD 1080p dan 24 / 30 / 60 FPS.
 - Audio yang diunggah dicampur ke stream video melalui Web Audio API dan MediaRecorder.
 - Banyak proyek dengan autosave IndexedDB, daftar proyek, buka proyek, dan hapus proyek.
