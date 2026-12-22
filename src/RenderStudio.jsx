@@ -15,10 +15,14 @@ function rounded(ctx, x, y, w, h, r) {
 function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape = 'closed', motion = 'idle') {
   const color = character?.color || (index ? '#b85f79' : '#477da8')
   const reference = character?.referenceImage ? referenceImages.get(character.referenceImage) : null
-  const speed = motion === 'run' ? 8 : motion === 'walk' ? 3.4 : motion === 'wave' ? 2.4 : 1.8
-  const swing = Math.sin(t * speed + index)
-  const bob = Math.sin(t * (motion === 'run' ? 8 : 2.4) + index) * (motion === 'run' ? 7 : motion === 'walk' ? 4 : 2)
-  ctx.save(); ctx.translate(x, y + bob); ctx.scale(scale, scale); ctx.rotate(Math.sin(t * 0.65 + index) * 0.015)
+  const phase = index * 1.73 + (String(character?.id || '').length % 7) * .31
+  const cycle = t * (motion === 'run' ? 8.5 : motion === 'walk' ? 3.5 : 1.15) + phase
+  const stride = motion === 'run' ? 13 : motion === 'walk' ? 7 : 0
+  const gait = Math.sin(cycle)
+  const breath = Math.sin(t * 2.05 + phase * .7)
+  const sway = Math.sin(t * 0.9 + phase) * (motion === 'idle' ? 1.5 : 2.2)
+  const bob = motion === 'run' ? Math.abs(Math.sin(cycle * 1.0)) * 5 : motion === 'walk' ? Math.abs(gait) * 2.5 : breath * 1.1
+  ctx.save(); ctx.translate(x + sway, y + bob); ctx.scale(scale, scale)
   if (reference?.complete && reference.naturalWidth > 0) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(-66, -94, 132, 188, 13); ctx.clip()
     const ratio = Math.max(132 / reference.naturalWidth, 188 / reference.naturalHeight)
@@ -34,55 +38,79 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
     const n = parseInt(hex.replace('#',''),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255
     return '#' + [r,g,b].map(v=>Math.max(0,Math.min(255,v+amount)).toString(16).padStart(2,'0')).join('')
   }
-  ctx.fillStyle = 'rgba(17,24,39,.24)'; ctx.beginPath(); ctx.ellipse(0, 91, 38, 8, 0, 0, Math.PI*2); ctx.fill()
-  // Legs, shoes and natural stance
-  ctx.lineCap='round'; ctx.strokeStyle=realistic?'#39465a':'#26334b'; ctx.lineWidth=realistic?13:10
-  const stride = motion === 'run' ? 12 : motion === 'walk' ? 7 : 1.5
-  ctx.beginPath(); ctx.moveTo(-13,48); ctx.lineTo(-17+swing*stride,78); ctx.moveTo(13,48); ctx.lineTo(17-swing*stride,78); ctx.stroke()
-  ctx.strokeStyle='#202638'; ctx.lineWidth=9
-  ctx.beginPath(); ctx.moveTo(-17,79); ctx.lineTo(-28,82); ctx.moveTo(17,79); ctx.lineTo(28,82); ctx.stroke()
-  // Neck and torso with soft fabric shading
-  const shirtGrad=ctx.createLinearGradient(-32,0,32,55); shirtGrad.addColorStop(0,shade(shirt,28)); shirtGrad.addColorStop(.52,shirt); shirtGrad.addColorStop(1,shade(shirt,-35))
-  ctx.fillStyle=skin; rounded(ctx,-9,-4,18,22,6)
-  ctx.fillStyle=shirtGrad; ctx.beginPath(); ctx.moveTo(-15,2); ctx.quadraticCurveTo(-31,4,-32,20); ctx.lineTo(-27,57); ctx.quadraticCurveTo(0,66,27,57); ctx.lineTo(32,20); ctx.quadraticCurveTo(31,4,15,2); ctx.closePath(); ctx.fill()
-  ctx.strokeStyle='rgba(255,255,255,.22)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-8,12); ctx.quadraticCurveTo(-2,25,-5,48); ctx.stroke()
-  // Arms, hands and subtle sleeve seams
-  ctx.strokeStyle=shade(shirt,-18); ctx.lineWidth=12; ctx.lineCap='round'
-  ctx.beginPath(); ctx.moveTo(-25,14); ctx.lineTo(motion === 'wave' ? -39 : motion === 'point' ? -48 : -39+swing*(motion === 'run' ? 12 : motion === 'walk' ? 7 : 2), motion === 'wave' ? -25+Math.sin(t*5)*7 : motion === 'point' ? 5 : 42-swing*(motion === 'run' ? 10 : motion === 'walk' ? 6 : 2)); ctx.moveTo(25,14); ctx.lineTo(motion === 'wave' ? 39 : motion === 'point' ? 48 : 39-swing*(motion === 'run' ? 12 : motion === 'walk' ? 7 : 2), motion === 'wave' ? 42 : motion === 'point' ? 5 : 42+swing*(motion === 'run' ? 10 : motion === 'walk' ? 6 : 2)); ctx.stroke()
-  ctx.strokeStyle=skin; ctx.lineWidth=9; ctx.beginPath(); ctx.moveTo(-39,42); ctx.lineTo(-40,53); ctx.moveTo(39,42); ctx.lineTo(40,53); ctx.stroke()
-  // Ears and face with dimensional skin shading
+  const limb = (points, stroke, width) => {
+    ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    ctx.beginPath(); ctx.moveTo(points[0][0],points[0][1])
+    for (let i=1;i<points.length;i++) ctx.lineTo(points[i][0],points[i][1])
+    ctx.stroke()
+  }
+  // Ground shadow and legs with articulated knees.
+  ctx.fillStyle = 'rgba(17,24,39,.23)'; ctx.beginPath(); ctx.ellipse(0,91,38,7,0,0,Math.PI*2); ctx.fill()
+  const legSwing = stride * gait
+  const leftKnee = [-17 + legSwing*.42, 64 + (motion === 'run' ? Math.abs(gait)*-3 : 0)]
+  const rightKnee = [17 - legSwing*.42, 64 + (motion === 'run' ? Math.abs(gait)*-3 : 0)]
+  limb([[-12,48],leftKnee,[-17+legSwing,79]],'#3c4658',realistic?12:10)
+  limb([[12,48],rightKnee,[17-legSwing,79]],'#3c4658',realistic?12:10)
+  limb([[-17+legSwing,79],[-27+legSwing,82]],'#202638',9)
+  limb([[17-legSwing,79],[27-legSwing,82]],'#202638',9)
+  // Neck and breathing torso.
+  ctx.fillStyle = skin; rounded(ctx,-8,-8,16,20,5)
+  const shirtGrad=ctx.createLinearGradient(-32,0,32,58)
+  shirtGrad.addColorStop(0,shade(shirt,28)); shirtGrad.addColorStop(.52,shirt); shirtGrad.addColorStop(1,shade(shirt,-35))
+  ctx.save(); ctx.translate(0, breath*.65); ctx.fillStyle=shirtGrad
+  ctx.beginPath(); ctx.moveTo(-14,1); ctx.quadraticCurveTo(-30,3,-32,20); ctx.lineTo(-27,57); ctx.quadraticCurveTo(0,65,27,57); ctx.lineTo(32,20); ctx.quadraticCurveTo(30,3,14,1); ctx.closePath(); ctx.fill()
+  ctx.strokeStyle='rgba(255,255,255,.2)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-8,12); ctx.quadraticCurveTo(-2,26,-5,48); ctx.stroke()
+  ctx.restore()
+  // Arms pivot from the shoulders; elbows and hands follow a smooth gait.
+  const wave = motion === 'wave'
+  const point = motion === 'point'
+  const armSwing = motion === 'run' ? 13 : motion === 'walk' ? 8 : motion === 'talk' ? 3.2 : 1.6
+  const leftElbow = wave ? [-39,-17+Math.sin(t*5+phase)*5] : point ? [-45,5] : [-39+gait*armSwing,38-gait*armSwing*.42]
+  const leftHand = wave ? [-37,-35+Math.sin(t*5+phase)*7] : point ? [-56,2] : [-40+gait*armSwing,53-gait*armSwing*.35]
+  const rightElbow = wave ? [39,34] : point ? [45,5] : [39-gait*armSwing,38+gait*armSwing*.42]
+  const rightHand = wave ? [42,13+Math.sin(t*5+phase)*3] : point ? [57,2] : [40-gait*armSwing,53+gait*armSwing*.35]
+  limb([[-25,13],leftElbow,leftHand],shade(shirt,-15),12)
+  limb([[25,13],rightElbow,rightHand],shade(shirt,-15),12)
+  ctx.fillStyle=shade(skin,-3)
+  for (const hand of [leftHand,rightHand]) { ctx.beginPath(); ctx.ellipse(hand[0],hand[1],5.2,6,0,0,Math.PI*2); ctx.fill() }
+  // Head has its own gentle counter-motion, rather than rotating the whole body.
+  const headTilt = Math.sin(t*.72+phase)*.035 + (character?.expression === 'sad' ? .025 : 0)
+  ctx.save(); ctx.translate(0,-39); ctx.rotate(headTilt); ctx.translate(0,39)
   ctx.fillStyle=shade(skin,-12); ctx.beginPath(); ctx.ellipse(-25,-35,7,10,-.12,0,Math.PI*2); ctx.ellipse(25,-35,7,10,.12,0,Math.PI*2); ctx.fill()
   const face=ctx.createRadialGradient(-10,-53,4,0,-34,42); face.addColorStop(0,shade(skin,20)); face.addColorStop(.72,skin); face.addColorStop(1,shade(skin,-20))
   ctx.fillStyle=face; ctx.beginPath(); ctx.ellipse(0,-37,27,34,0,0,Math.PI*2); ctx.fill()
-  // Hair silhouette and individual locks
   ctx.fillStyle=hair; ctx.beginPath(); ctx.moveTo(-27,-43); ctx.quadraticCurveTo(-32,-75,-7,-75); ctx.quadraticCurveTo(18,-82,29,-54); ctx.lineTo(25,-43); ctx.quadraticCurveTo(8,-58,-2,-52); ctx.quadraticCurveTo(-15,-45,-27,-43); ctx.fill()
   ctx.strokeStyle=shade(hair,24); ctx.lineWidth=2.2; ctx.lineCap='round'
   ctx.beginPath(); ctx.moveTo(-18,-60); ctx.quadraticCurveTo(-7,-72,2,-70); ctx.moveTo(1,-59); ctx.quadraticCurveTo(13,-69,20,-58); ctx.stroke()
-  // Eyes, brows, nose and mouth
-  const blink = Math.abs(Math.sin(t * 0.7 + index * 1.7)) > .985 ? .18 : 1
-  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(-10,-37,5.5,4*blink,0,0,Math.PI*2); ctx.ellipse(10,-37,5.5,4*blink,0,0,Math.PI*2); ctx.fill()
-  ctx.fillStyle='#302a29'; ctx.beginPath(); ctx.ellipse(-9,-37,2.2,3.1*blink,0,0,Math.PI*2); ctx.ellipse(11,-37,2.2,3.1*blink,0,0,Math.PI*2); ctx.fill()
-  ctx.strokeStyle=hair; ctx.lineWidth=2.4; ctx.beginPath(); const browTilt = character?.expression === 'angry' ? 5 : character?.expression === 'sad' ? -4 : 0; ctx.moveTo(-16,-45+browTilt); ctx.lineTo(-5,-46-browTilt*.35); ctx.moveTo(5,-46-browTilt*.35); ctx.lineTo(16,-44+browTilt); ctx.stroke()
-  ctx.strokeStyle=shade(skin,-35); ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(1,-33); ctx.lineTo(-1,-25); ctx.lineTo(3,-24); ctx.stroke()
-  // Five viseme shapes: A wide, I narrow, U pursed, E mid, O round.
+  // Asynchronous blink with a short, soft close/open curve.
+  const blinkCycle = ((t + phase*.37) % 4.7 + 4.7) % 4.7
+  const blink = blinkCycle > 4.34 && blinkCycle < 4.56 ? Math.max(.08,Math.abs(blinkCycle-4.45)/.11) : 1
+  const eyeLook = Math.sin(t*.42+phase)*.8
+  const eyeY = character?.expression === 'surprised' ? -38 : -37
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(-10,eyeY,5.5,4.2*blink,0,0,Math.PI*2); ctx.ellipse(10,eyeY,5.5,4.2*blink,0,0,Math.PI*2); ctx.fill()
+  ctx.fillStyle='#302a29'; ctx.beginPath(); ctx.ellipse(-9+eyeLook,eyeY,2.2,3.1*blink,0,0,Math.PI*2); ctx.ellipse(11+eyeLook,eyeY,2.2,3.1*blink,0,0,Math.PI*2); ctx.fill()
+  ctx.strokeStyle=hair; ctx.lineWidth=2.4; ctx.beginPath()
+  const browTilt = character?.expression === 'angry' ? 5 : character?.expression === 'sad' ? -4 : character?.expression === 'surprised' ? -3 : 0
+  ctx.moveTo(-16,-45+browTilt); ctx.quadraticCurveTo(-10,-48-browTilt*.2,-5,-46)
+  ctx.moveTo(5,-46); ctx.quadraticCurveTo(11,-48-browTilt*.2,16,-44+browTilt); ctx.stroke()
+  ctx.strokeStyle=shade(skin,-35); ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(1,-33); ctx.quadraticCurveTo(-1,-28,2,-25); ctx.stroke()
   const mouth = { A: [-7, 5.2, 8.5], I: [-15, 2.1, 6.5], U: [-12, 4.0, 4.8], E: [-13, 3.1, 7.2], O: [-10, 5.1, 5.5] }[mouthShape]
   if (mouth) {
-    ctx.fillStyle = '#6f3438'
-    ctx.beginPath(); ctx.ellipse(0, mouth[0], mouth[2], mouth[1], 0, 0, Math.PI * 2); ctx.fill()
-    if (mouthShape === 'A' || mouthShape === 'E') {
-      ctx.fillStyle = 'rgba(255,255,255,.88)'
-      ctx.fillRect(-mouth[2] * .62, mouth[0] - mouth[1] * .72, mouth[2] * 1.24, 1.4)
-    }
-    ctx.strokeStyle = '#8b514d'; ctx.lineWidth = 1.2
-    ctx.beginPath(); ctx.ellipse(0, mouth[0], mouth[2], mouth[1], 0, 0, Math.PI * 2); ctx.stroke()
+    ctx.fillStyle='#6f3438'; ctx.beginPath(); ctx.ellipse(0,mouth[0],mouth[2],mouth[1],0,0,Math.PI*2); ctx.fill()
+    if (mouthShape === 'A' || mouthShape === 'E') { ctx.fillStyle='rgba(255,255,255,.88)'; ctx.fillRect(-mouth[2]*.62,mouth[0]-mouth[1]*.72,mouth[2]*1.24,1.4) }
+    ctx.strokeStyle='#8b514d'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(0,mouth[0],mouth[2],mouth[1],0,0,Math.PI*2); ctx.stroke()
   } else {
-    ctx.strokeStyle='#8b514d'; ctx.lineWidth=2; ctx.beginPath(); if (character?.expression === 'surprised') { ctx.fillStyle='#6f3438'; ctx.ellipse(0,-14,4.5,6,0,0,Math.PI*2); ctx.fill() } else { ctx.moveTo(-7,-15); ctx.quadraticCurveTo(0,character?.expression === 'happy' ? -8 : character?.expression === 'sad' ? -19 : -13,7,-15); ctx.stroke() }
+    ctx.strokeStyle='#8b514d'; ctx.lineWidth=2; ctx.beginPath()
+    if (character?.expression === 'surprised') { ctx.fillStyle='#6f3438'; ctx.ellipse(0,-14,4.5,6,0,0,Math.PI*2); ctx.fill() }
+    else if (character?.expression === 'happy') { ctx.moveTo(-7,-16); ctx.quadraticCurveTo(0,-7,7,-16); ctx.stroke() }
+    else if (character?.expression === 'sad') { ctx.moveTo(-7,-12); ctx.quadraticCurveTo(0,-20,7,-12); ctx.stroke() }
+    else { ctx.moveTo(-7,-15); ctx.quadraticCurveTo(0,-12,7,-15); ctx.stroke() }
   }
   if (realistic) {
-    ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=1
-    ctx.beginPath(); ctx.arc(-9,-49,4,-2.8,-1.4); ctx.stroke()
+    ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(-9,-49,4,-2.8,-1.4); ctx.stroke()
     ctx.fillStyle='rgba(195,105,95,.16)'; ctx.beginPath(); ctx.ellipse(-17,-25,5,2,0,0,Math.PI*2); ctx.ellipse(17,-25,5,2,0,0,Math.PI*2); ctx.fill()
   }
+  ctx.restore() // head
   ctx.restore()
 }
 function dialogueViseme(dialogue, progress, duration) {
