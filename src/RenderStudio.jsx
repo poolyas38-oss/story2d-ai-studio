@@ -90,14 +90,19 @@ function dialogueViseme(dialogue, progress, duration) {
   if (phase >= vowels.length * beat) return 'closed'
   return vowels[Math.min(vowels.length - 1, Math.floor(phase / beat))]
 }
+function dialogueSchedule(scene) {
+ const lines = (scene?.dialogueLines?.length ? scene.dialogueLines : [{ speakerCharacterId: scene?.speakerCharacterId, text: scene?.dialogue || '' }]).filter(line => line.text?.trim())
+ const weights = lines.map(line => Math.max(1.2, line.text.trim().split(/\s+/).length * 0.42))
+ const total = weights.reduce((sum, value) => sum + value, 0) || 1
+ let cursor = 0
+ return lines.map((line, index) => { const start = cursor / total * Math.max(1, Number(scene?.duration) || 5); const duration = weights[index] / total * Math.max(1, Number(scene?.duration) || 5); cursor += weights[index]; return { ...line, start, duration } })
+}
 function activeDialogue(scene, sceneProgress) {
-  const lines = (scene?.dialogueLines?.length ? scene.dialogueLines : [{ speakerCharacterId: scene?.speakerCharacterId, text: scene?.dialogue || '' }]).filter(line => line.text?.trim())
-  if (!lines.length) return null
-  const weights = lines.map(line => Math.max(1.2, line.text.trim().split(/\s+/).length * 0.42))
-  const total = weights.reduce((sum, value) => sum + value, 0)
-  let cursor = Math.min(0.999999, Math.max(0, sceneProgress)) * total
-  for (let i = 0; i < lines.length; i++) { if (cursor < weights[i]) return { ...lines[i], progress: cursor / weights[i], duration: weights[i] }; cursor -= weights[i] }
-  return lines[lines.length - 1]
+ const schedule = dialogueSchedule(scene)
+ if (!schedule.length) return null
+ const elapsed = Math.min(0.999999, Math.max(0, sceneProgress)) * Math.max(1, Number(scene?.duration) || 5)
+ const line = schedule.find(item => elapsed < item.start + item.duration) || schedule[schedule.length - 1]
+ return { ...line, progress: Math.min(1, Math.max(0, (elapsed - line.start) / line.duration)) }
 }
 function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, sceneProgress, title, style) {
   const g = ctx.createLinearGradient(0, 0, 0, height); g.addColorStop(0, '#77a9d5'); g.addColorStop(.66, '#d2e1d8'); g.addColorStop(1, '#f7d6a7')
