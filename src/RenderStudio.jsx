@@ -174,7 +174,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   const ctx = canvas.getContext('2d')
   const point = sceneAtTime(previewTime)
   drawFrame(ctx, canvas.width, canvas.height, point.scene, characters, previewTime, point.index, point.progress, title, style)
- }, [ratio, scenes, characters, title, style, referenceRevision, previewTime, previewPlaying])
+ }, [ratio, resolution, scenes, characters, title, style, referenceRevision, previewTime, previewPlaying])
  useEffect(() => {
   if (!previewPlaying) return
   const canvas = previewCanvasRef.current
