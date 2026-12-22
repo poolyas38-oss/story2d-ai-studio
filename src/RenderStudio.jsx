@@ -195,7 +195,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
   raf = requestAnimationFrame(tick)
   return () => cancelAnimationFrame(raf)
  }, [previewPlaying, total, scenes, characters, title, style])
- const startPreview = () => { lastPreviewUpdateRef.current = previewTime; if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return } if (previewTime >= total) setPreviewTime(0); setPreviewReviewed(false); setPreviewPlaying(true) }
+ const startPreview = () => { if (!scenes.length) { setMessage('Buat storyboard terlebih dahulu.'); return } const startAt = previewTime >= total ? 0 : previewTime; lastPreviewUpdateRef.current = startAt; if (previewTime >= total) setPreviewTime(0); setPreviewReviewed(false); setPreviewPlaying(true) }
  const currentPreview = sceneAtTime(previewTime)
  // Preview schedules each dialogue line on the scene timeline.
  useEffect(() => {
