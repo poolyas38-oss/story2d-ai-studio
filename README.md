@@ -2,10 +2,11 @@
 
 Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi 2D lokal.
 
-## Status versi 0.8.1
+## Status versi 0.8.2
 
 ### Fitur
 - Editor naskah dan pemecahan otomatis menjadi adegan.
+- Pengelolaan storyboard: pindahkan adegan naik/turun dan duplikasikan adegan lengkap dengan ID baru untuk dialog.
 - Deteksi format dialog bernama seperti `Budi: Halo!` jika nama cocok dengan karakter.
 - Pustaka karakter dengan kategori suara, bahasa, variasi voice browser, pitch, dan kecepatan.
 - Ekspresi wajah karakter vektor: netral, senang, sedih, marah, dan terkejut.
