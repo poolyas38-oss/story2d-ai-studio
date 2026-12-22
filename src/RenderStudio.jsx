@@ -175,11 +175,14 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
     const travel = Math.sin(sceneProgress * Math.PI) * width * .055
     const speaking = Boolean(activeLine?.text?.trim()) && visibleCharacters[i].id === activeSpeakerId
     const viseme = speaking ? dialogueViseme(activeLine.text, activeLine.progress, activeLine.duration) : 'closed'
-    const characterX = spread + (i % 2 ? -travel : travel)
+    const layout = scene?.characterLayout?.[visibleCharacters[i].id] || {}
+    const characterX = spread + (i % 2 ? -travel : travel) + (Number(layout.x) || 0) / 100 * width
+    const characterY = height * .61 + (Number(layout.y) || 0) / 100 * height
+    const characterScale = height / 720 * Math.min(1.5, Math.max(.55, Number(layout.scale) || 1))
     const speakingNow = Boolean(activeLine?.text?.trim()) && visibleCharacters[i].id === activeSpeakerId
     const speakerIndex = visibleCharacters.findIndex(character => character.id === activeSpeakerId)
     const interaction = { speaking: speakingNow, listening: Boolean(activeLine?.text?.trim()) && !speakingNow, gaze: speakingNow ? 0 : speakerIndex >= 0 ? Math.sign((width * (count === 1 ? .5 : .28 + speakerIndex * .22)) - characterX) * .85 : 0 }
-    drawCharacter(ctx, visibleCharacters[i], characterX, height * .61, height / 720, t, i, style, viseme, speakingNow ? 'talk' : (scene?.motion || 'idle'), interaction)
+    drawCharacter(ctx, visibleCharacters[i], characterX, characterY, characterScale, t, i, style, viseme, speakingNow ? 'talk' : (scene?.motion || 'idle'), interaction)
   }
   ctx.fillStyle = 'rgba(15,17,30,.76)'; rounded(ctx, width * .055, height * .055, width * .89, height * .105, 18)
   ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(17, height * .034)}px Arial`; ctx.fillText(title || 'Cerita Animasi', width * .08, height * .123)
