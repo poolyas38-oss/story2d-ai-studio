@@ -2,6 +2,10 @@
 
 Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi 2D lokal.
 
+## 0.8.9
+- Added layered character rig uploads for head, torso, arms, legs, optional eyes and mouth.
+- Added independent procedural limb/head movement for complete layered rigs; existing single-image and vector characters remain supported.
+
 ## 0.8.8 — Kontrol tata letak karakter per adegan
 
 ### Fitur
