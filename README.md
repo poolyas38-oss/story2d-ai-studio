@@ -2,7 +2,7 @@
 
 Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi 2D lokal.
 
-## 0.8.7 — Kontrol tata letak karakter per adegan
+## 0.8.8 — Kontrol tata letak karakter per adegan
 
 ### Fitur
 - Editor naskah dan pemecahan otomatis menjadi adegan.
@@ -64,8 +64,14 @@ Jangan menyimpan API key di frontend atau repository publik.
 - Catatan: animasi ini berlaku pada karakter vektor; gambar referensi tetap berupa sprite tanpa rig sendi.
 
 
-### Interaksi karakter 0.8.7
+### Interaksi karakter 0.8.8
 - Karakter yang sedang berbicara kini menggunakan gestur berbicara secara otomatis.
 - Karakter lain mengarahkan pandangan ke pembicara dan memberi reaksi mendengarkan yang halus.
 - Gerak kepala dan respons pendengar dibuat berbeda per karakter agar percakapan terasa kurang kaku.
 - Reaksi ini diterapkan pada karakter vektor; gambar referensi masih berupa sprite dan belum memiliki rig wajah/tubuh.
+
+
+## 0.8.8 — Gerakan dan ekspresi per karakter
+- Atur gerakan khusus dan ekspresi setiap tokoh pada setiap adegan.
+- Pengaturan karakter tetap tersimpan saat proyek disimpan, adegan disalin, dan cadangan diimpor.
+- Pengaturan per karakter dapat dikembalikan ke nilai bawaan tanpa mengubah karakter di adegan lain.
