@@ -100,3 +100,7 @@ button:focus-visible,label:focus-within{outline:2px solid #a79aff;outline-offset
 .character-layout-row>label b{color:#d8d2ff;font-variant-numeric:tabular-nums}
 .character-layout-row>label input{grid-column:1/-1;width:100%;margin:0;accent-color:#a78bfa;cursor:pointer}
 @media(max-width:650px){.character-layout-editor{padding:9px}.character-layout-row{padding:9px}}
+
+/* Per-character scene overrides — 0.8.8 */
+.character-layout-row>label select{grid-column:1/-1;width:100%;min-width:0;padding:9px 10px;border:1px solid #39445d;border-radius:8px;background:#171f30;color:#edf0fa;font:inherit}
+.character-layout-row>label select:focus{outline:2px solid #9b8afb;outline-offset:1px}
