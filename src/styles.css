@@ -104,3 +104,6 @@ button:focus-visible,label:focus-within{outline:2px solid #a79aff;outline-offset
 /* Per-character scene overrides — 0.8.8 */
 .character-layout-row>label select{grid-column:1/-1;width:100%;min-width:0;padding:9px 10px;border:1px solid #39445d;border-radius:8px;background:#171f30;color:#edf0fa;font:inherit}
 .character-layout-row>label select:focus{outline:2px solid #9b8afb;outline-offset:1px}
+
+/* Layered character rig editor — 0.8.9 */
+.rig-editor{margin:14px 0;padding:13px;border:1px solid #39445d;border-radius:12px;background:#171f30;display:grid;gap:10px}.rig-editor-heading{display:grid;gap:5px}.rig-editor-heading b{font-size:13px;color:#f1efff}.rig-editor-heading small,.rig-editor>small{font-size:10px;line-height:1.5;color:#aeb9ce}.rig-parts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rig-part{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:8px;background:#20283a;border:1px solid #35415a;border-radius:8px}.rig-part>span{font-size:11px;color:#e3e8f5}.rig-part-upload{font-size:10px!important;color:#c9c0ff!important;cursor:pointer}.rig-part-upload input{display:none}.rig-part .remove-reference{font-size:10px;padding:3px 6px}@media(max-width:650px){.rig-parts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rig-part{padding:7px}}
