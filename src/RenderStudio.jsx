@@ -182,7 +182,10 @@ function drawFrame(ctx, width, height, scene, characters, t, sceneIndex, scenePr
     const speakingNow = Boolean(activeLine?.text?.trim()) && visibleCharacters[i].id === activeSpeakerId
     const speakerIndex = visibleCharacters.findIndex(character => character.id === activeSpeakerId)
     const interaction = { speaking: speakingNow, listening: Boolean(activeLine?.text?.trim()) && !speakingNow, gaze: speakingNow ? 0 : speakerIndex >= 0 ? Math.sign((width * (count === 1 ? .5 : .28 + speakerIndex * .22)) - characterX) * .85 : 0 }
-    drawCharacter(ctx, visibleCharacters[i], characterX, characterY, characterScale, t, i, style, viseme, speakingNow ? 'talk' : (scene?.motion || 'idle'), interaction)
+    const characterMotion = layout.motion || scene?.motion || 'idle'
+    const characterExpression = layout.expression || visibleCharacters[i].expression || 'neutral'
+    const renderCharacter = characterExpression === visibleCharacters[i].expression ? visibleCharacters[i] : { ...visibleCharacters[i], expression: characterExpression }
+    drawCharacter(ctx, renderCharacter, characterX, characterY, characterScale, t, i, style, viseme, speakingNow ? 'talk' : characterMotion, interaction)
   }
   ctx.fillStyle = 'rgba(15,17,30,.76)'; rounded(ctx, width * .055, height * .055, width * .89, height * .105, 18)
   ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(17, height * .034)}px Arial`; ctx.fillText(title || 'Cerita Animasi', width * .08, height * .123)
