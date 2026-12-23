@@ -12,9 +12,41 @@ function loadReference(src, onLoad) {
 function rounded(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill()
 }
+function drawRigPart(ctx, image, x, y, width, height, angle = 0, pivotX = 0, pivotY = 0) {
+  if (!image?.complete || !image.naturalWidth) return
+  ctx.save(); ctx.translate(x + pivotX, y + pivotY); ctx.rotate(angle)
+  ctx.drawImage(image, -pivotX, -pivotY, width, height)
+  ctx.restore()
+}
+function drawLayeredRig(ctx, character, t, motion, mouthShape, phase) {
+  const parts = character?.rigParts || {}
+  const get = key => parts[key] ? referenceImages.get(parts[key]) : null
+  const required = ['head','torso','leftArm','rightArm','leftLeg','rightLeg']
+  if (!required.every(key => get(key)?.complete && get(key)?.naturalWidth)) return false
+  const walk = motion === 'walk' || motion === 'run'
+  const speed = motion === 'run' ? 8.5 : 3.5
+  const gait = Math.sin(t * speed + phase)
+  const stride = motion === 'run' ? .24 : motion === 'walk' ? .14 : .025
+  const armWave = motion === 'wave' ? Math.sin(t * 5 + phase) * .3 : motion === 'talk' ? Math.sin(t * 4 + phase) * .08 : 0
+  drawRigPart(ctx,get('leftLeg'),-31,43,30,49,walk ? gait*stride : Math.sin(t+phase)*.015,0,3)
+  drawRigPart(ctx,get('rightLeg'),1,43,30,49,walk ? -gait*stride : -Math.sin(t+phase)*.015,0,3)
+  drawRigPart(ctx,get('torso'),-34,-7,68,72,Math.sin(t*1.4+phase)*.012)
+  drawRigPart(ctx,get('leftArm'),-53,-4,27,65,motion === 'wave' ? -.9+armWave : walk ? -gait*stride : armWave,-1,8)
+  drawRigPart(ctx,get('rightArm'),26,-4,27,65,motion === 'wave' ? -.35-armWave : walk ? gait*stride : -armWave,1,8)
+  const headTilt = Math.sin(t*.8+phase)*.025 + (motion === 'talk' ? Math.sin(t*4+phase)*.025 : 0)
+  drawRigPart(ctx,get('head'),-36,-88,72,83,headTilt,36,78)
+  const eyes=get('eyes'), mouth=get('mouth')
+  if (eyes?.complete && eyes.naturalWidth) drawRigPart(ctx,eyes,-25,-61,50,18,headTilt,25,51)
+  if (mouth?.complete && mouth.naturalWidth) {
+    const mouthScale = mouthShape === 'closed' ? 1 : 1 + (mouthShape === 'A' || mouthShape === 'O' ? .22 : .12)
+    drawRigPart(ctx,mouth,-12,-30,24,14*mouthScale,headTilt,12,7)
+  }
+  return true
+}
 function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape = 'closed', motion = 'idle', interaction = {}) {
   const color = character?.color || (index ? '#b85f79' : '#477da8')
   const reference = character?.referenceImage ? referenceImages.get(character.referenceImage) : null
+  const rigImages = Object.values(character?.rigParts || {}).filter(Boolean)
   const phase = index * 1.73 + (String(character?.id || '').length % 7) * .31
   const cycle = t * (motion === 'run' ? 8.5 : motion === 'walk' ? 3.5 : 1.15) + phase
   const stride = motion === 'run' ? 13 : motion === 'walk' ? 7 : 0
@@ -26,6 +58,7 @@ function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape 
   const sway = Math.sin(t * 0.9 + phase) * (motion === 'idle' ? 1.5 : 2.2) + emotionLean + listenerNod
   const bob = motion === 'run' ? Math.abs(Math.sin(cycle * 1.0)) * 5 : motion === 'walk' ? Math.abs(gait) * 2.5 : breath * 1.1 + talkPulse * .65
   ctx.save(); ctx.translate(x + sway, y + bob); ctx.scale(scale, scale)
+  if (drawLayeredRig(ctx, character, t, motion, mouthShape, phase)) { ctx.restore(); return }
   if (reference?.complete && reference.naturalWidth > 0) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(-66, -94, 132, 188, 13); ctx.clip()
     const ratio = Math.max(132 / reference.naturalWidth, 188 / reference.naturalHeight)
@@ -216,7 +249,7 @@ export default function RenderStudio({ scenes, characters, ratio, title, style, 
  const [previewTime, setPreviewTime] = useState(0)
  const [previewReviewed, setPreviewReviewed] = useState(false)
  const previewCanvasRef = canvasRef
- useEffect(() => { [...characters.map(character => character.referenceImage), ...scenes.map(scene => scene.backgroundImage)].filter(Boolean).forEach(src => loadReference(src, () => setReferenceRevision(v => v + 1))) }, [characters, scenes])
+ useEffect(() => { [...characters.flatMap(character => [character.referenceImage, ...Object.values(character.rigParts || {})]), ...scenes.map(scene => scene.backgroundImage)].filter(Boolean).forEach(src => loadReference(src, () => setReferenceRevision(v => v + 1))) }, [characters, scenes])
  const total = scenes.reduce((sum, s) => sum + Math.max(1, Number(s.duration) || 5), 0)
  const dialogueLineCount = scenes.reduce((count, scene) => count + dialogueSchedule(scene).length, 0)
  const dialogueAudioCount = scenes.reduce((count, scene) => count + dialogueSchedule(scene).filter(line => line.audioData).length, 0)
