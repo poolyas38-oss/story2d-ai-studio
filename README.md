@@ -2,6 +2,11 @@
 
 Studio web untuk menyusun naskah, karakter, storyboard, audio, dan video animasi 2D lokal.
 
+## 0.9.0
+- Added per-layer rig calibration: position, dimensions, pivot coordinates and rotation.
+- Added dedicated A/I/U/E/O mouth-layer slots with automatic viseme selection when those assets are supplied.
+- Rig calibration settings are stored in the project and JSON backups.
+
 ## 0.8.9
 - Added layered character rig uploads for head, torso, arms, legs, optional eyes and mouth.
 - Added independent procedural limb/head movement for complete layered rigs; existing single-image and vector characters remain supported.
