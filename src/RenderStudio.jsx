@@ -23,24 +23,28 @@ function drawLayeredRig(ctx, character, t, motion, mouthShape, phase) {
   const get = key => parts[key] ? referenceImages.get(parts[key]) : null
   const required = ['head','torso','leftArm','rightArm','leftLeg','rightLeg']
   if (!required.every(key => get(key)?.complete && get(key)?.naturalWidth)) return false
+  const defaults = {"head":{"x":-36,"y":-88,"width":72,"height":83,"pivotX":36,"pivotY":78,"rotation":0},"torso":{"x":-34,"y":-7,"width":68,"height":72,"pivotX":34,"pivotY":36,"rotation":0},"leftArm":{"x":-53,"y":-4,"width":27,"height":65,"pivotX":26,"pivotY":8,"rotation":0},"rightArm":{"x":26,"y":-4,"width":27,"height":65,"pivotX":1,"pivotY":8,"rotation":0},"leftLeg":{"x":-31,"y":43,"width":30,"height":49,"pivotX":15,"pivotY":3,"rotation":0},"rightLeg":{"x":1,"y":43,"width":30,"height":49,"pivotX":15,"pivotY":3,"rotation":0},"eyes":{"x":-25,"y":-61,"width":50,"height":18,"pivotX":25,"pivotY":9,"rotation":0},"mouth":{"x":-12,"y":-30,"width":24,"height":14,"pivotX":12,"pivotY":7,"rotation":0},"mouthA":{"x":-12,"y":-30,"width":24,"height":14,"pivotX":12,"pivotY":7,"rotation":0},"mouthI":{"x":-12,"y":-30,"width":24,"height":14,"pivotX":12,"pivotY":7,"rotation":0},"mouthU":{"x":-12,"y":-30,"width":24,"height":14,"pivotX":12,"pivotY":7,"rotation":0},"mouthE":{"x":-12,"y":-30,"width":24,"height":14,"pivotX":12,"pivotY":7,"rotation":0},"mouthO":{"x":-12,"y":-30,"width":24,"height":14,"pivotX":12,"pivotY":7,"rotation":0}}
+  const draw = (key, animatedAngle = 0) => {
+    const image = get(key)
+    if (!image?.complete || !image.naturalWidth) return
+    const config = { ...defaults[key], ...(character.rigConfig?.[key] || {}) }
+    drawRigPart(ctx,image,config.x,config.y,config.width,config.height,(Number(config.rotation)||0)*Math.PI/180+animatedAngle,config.pivotX,config.pivotY)
+  }
   const walk = motion === 'walk' || motion === 'run'
   const speed = motion === 'run' ? 8.5 : 3.5
   const gait = Math.sin(t * speed + phase)
   const stride = motion === 'run' ? .24 : motion === 'walk' ? .14 : .025
   const armWave = motion === 'wave' ? Math.sin(t * 5 + phase) * .3 : motion === 'talk' ? Math.sin(t * 4 + phase) * .08 : 0
-  drawRigPart(ctx,get('leftLeg'),-31,43,30,49,walk ? gait*stride : Math.sin(t+phase)*.015,0,3)
-  drawRigPart(ctx,get('rightLeg'),1,43,30,49,walk ? -gait*stride : -Math.sin(t+phase)*.015,0,3)
-  drawRigPart(ctx,get('torso'),-34,-7,68,72,Math.sin(t*1.4+phase)*.012)
-  drawRigPart(ctx,get('leftArm'),-53,-4,27,65,motion === 'wave' ? -.9+armWave : walk ? -gait*stride : armWave,-1,8)
-  drawRigPart(ctx,get('rightArm'),26,-4,27,65,motion === 'wave' ? -.35-armWave : walk ? gait*stride : -armWave,1,8)
+  draw('leftLeg',walk ? gait*stride : Math.sin(t+phase)*.015)
+  draw('rightLeg',walk ? -gait*stride : -Math.sin(t+phase)*.015)
+  draw('torso',Math.sin(t*1.4+phase)*.012)
+  draw('leftArm',motion === 'wave' ? -.9+armWave : walk ? -gait*stride : armWave)
+  draw('rightArm',motion === 'wave' ? -.35-armWave : walk ? gait*stride : -armWave)
   const headTilt = Math.sin(t*.8+phase)*.025 + (motion === 'talk' ? Math.sin(t*4+phase)*.025 : 0)
-  drawRigPart(ctx,get('head'),-36,-88,72,83,headTilt,36,78)
-  const eyes=get('eyes'), mouth=get('mouth')
-  if (eyes?.complete && eyes.naturalWidth) drawRigPart(ctx,eyes,-25,-61,50,18,headTilt,25,51)
-  if (mouth?.complete && mouth.naturalWidth) {
-    const mouthScale = mouthShape === 'closed' ? 1 : 1 + (mouthShape === 'A' || mouthShape === 'O' ? .22 : .12)
-    drawRigPart(ctx,mouth,-12,-30,24,14*mouthScale,headTilt,12,7)
-  }
+  draw('head',headTilt)
+  draw('eyes',headTilt)
+  const visemeKey = ['A','I','U','E','O'].includes(mouthShape) ? 'mouth'+mouthShape : 'mouth'
+  draw(get(visemeKey) ? visemeKey : 'mouth',headTilt)
   return true
 }
 function drawCharacter(ctx, character, x, y, scale, t, index, style, mouthShape = 'closed', motion = 'idle', interaction = {}) {
